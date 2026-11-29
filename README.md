@@ -214,6 +214,7 @@ jd reads version 2 of the configuration file. The first command that reads a ver
 ```json
 "jdex": { "app": "obsidian", "path": "/Users/you/Documents/D25 JDex", "vault": "D25 JDex" }
 "jdex": { "app": "bear" }
+"jdex": { "app": "ia-writer", "path": "/Users/you/Library/Mobile Documents/27N4MQEA55~pro~writer/Documents/D25 JDex" }
 "jdex": { "path": "/Users/you/Documents/P76 JDex" }
 ```
 

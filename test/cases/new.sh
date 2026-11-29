@@ -950,6 +950,37 @@ _jd_t_eq 'refresh with no task app: the message is not empty' 'yes' \
 _jd_t_contains 'refresh with no task app: the adapter printed why on stderr' \
   'no task app is set for this system' "$JD_T_ERR"
 
+# ------------------------------------------------------------- iA Writer
+
+_jd_fx_reset
+_jd_fx_build
+_jd_fx_build_templates
+_jd_fx_config_new "$JD_T_TMP/new.json"
+_jd_t_ia="$HOME/Library/Mobile Documents/27N4MQEA55~pro~writer/Documents"
+mkdir -p "$_jd_t_ia"
+cp -R "$JD_FX_JDEX" "$_jd_t_ia/"
+jq --arg p "$_jd_t_ia/D25 JDex" '.systems[0].jdex = {app: "ia-writer", path: $p}' \
+  "$JD_T_TMP/new.json" >"$JD_T_TMP/ia.json"
+_jd_t_load "$JD_T_TMP/ia.json"
+
+_jd_t_run jd new wp --dry-run --json 21.35 A real one, with '&' and a comma
+_jd_t_status 'ia-writer: exit status' 0
+_jd_t_eq 'ia-writer: the link opens the note by its Library path' \
+  'ia-writer://open?path=iCloud:%20/D25%20JDex/W0000-9999%20Work%20packages/W0301~21.35%20A%20real%20one%2C%20with%20%26%20and%20a%20comma.md' \
+  "$(printf '%s' "$JD_T_OUT" | jq -r '.notesUrl')"
+_jd_t_eq 'ia-writer: the link to the ID is a wiki-link' '[[21.35 Some title]]' \
+  "$(printf '%s' "$JD_T_OUT" | jq -r '.parentLink')"
+
+jq --arg p "$JD_FX_JDEX" '.systems[0].jdex = {app: "ia-writer", path: $p}' \
+  "$JD_T_TMP/new.json" >"$JD_T_TMP/ia-outside.json"
+_jd_t_load "$JD_T_TMP/ia-outside.json"
+_jd_t_run jd new wp --dry-run --json 21.35 Outside iCloud
+_jd_t_status 'ia-writer: a JDex outside the iCloud folder, exit status' 1
+_jd_t_eq 'ia-writer: a JDex outside the iCloud folder, the code' 'notes_check_failed' \
+  "$(printf '%s' "$JD_T_OUT" | jq -r '.code')"
+_jd_t_contains 'ia-writer: a JDex outside the iCloud folder, names the folder' \
+  "iA Writer's iCloud folder: $_jd_t_ia" "$JD_T_ERR"
+
 # ------------------------------------------------------------------ beta
 #
 # 'jd new' was a beta feature up to 4.0.1. It is not one now: it creates

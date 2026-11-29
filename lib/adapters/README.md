@@ -69,6 +69,7 @@ them. It does not set them, except for a default of its own.
 | `_JD_NEW_ID` | `21.41`, the ID the work package is linked to |
 | `_JD_NEW_TITLE` | the title |
 | `_JD_NEW_NAME` | `W0216~21.41 The title` |
+| `_JD_NEW_NOTE_PATH` | the path of the work package's JDex note, which does not exist yet. Empty for a JDex in Bear |
 | `_JD_NEW_NOTES_URL` | the note app's link. Empty until `jd_notes_url` has run |
 | `_JD_NEW_TASKS_URL` | the task app's link. Empty until `jd_tasks_create` has run |
 | `_JD_NEW_PARENT_NOTE` | `21.41 Videos`, the name of the ID's JDex note, with no `.md`. Empty when the JDex has no note for the ID, or more than one |
