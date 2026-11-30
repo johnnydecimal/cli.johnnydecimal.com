@@ -137,6 +137,7 @@ $_JD_SETUP_MOVE
 
    - An Obsidian vault: { "app": "obsidian", "path": "<the vault's folder>" }. Add "vault" only if the vault's name is not the name of its folder. The links that 'jd new wp' writes require the Advanced URI community plugin. Look for the folder .obsidian/plugins/obsidian-advanced-uri in the vault. If the folder is missing, tell me to install the plugin.
    - Bear: { "app": "bear" }. jd runs Bear's command line tool, /Applications/Bear.app/Contents/MacOS/bearcli. Check that the file exists. In Bear, an area is a tag such as #10-19 Life admin, and a category is a tag nested below it, such as #10-19 Life admin/11 Me. If I have more than one system in one Bear library, the tags of each system are below a top-level tag that starts with its sys, such as #P76 Personal.
+   - iA Writer: { "app": "ia-writer", "path": "<the JDex folder>" }. The folder must be in iA Writer's iCloud folder, ~/Library/Mobile Documents/27N4MQEA55~pro~writer/Documents. The links that 'jd new wp' writes open only when URL commands are on: in iA Writer, Settings > URL Commands > Enable URL Commands.
    - Another folder of notes: { "path": "<the folder>" }.
    - Anything else, such as Apple Notes: leave "jdex" out. jd cannot read it.
 

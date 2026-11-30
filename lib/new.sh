@@ -615,6 +615,7 @@ _jd_new() {
   _JD_NEW_ID=''
   _JD_NEW_TITLE=''
   _JD_NEW_NAME=''
+  _JD_NEW_NOTE_PATH=''
   _JD_NEW_NOTES_URL=''
   _JD_NEW_TASKS_URL=''
   _JD_NEW_PARENT_NOTE=''
@@ -1180,6 +1181,7 @@ _jd_new_wp() {
   _JD_NEW_NAME="$_JD_NEW_NUM~$_JD_NEW_ID $_JD_NEW_TITLE"
   note_path="$jw/$_JD_NEW_NAME.md"
   [ "$_JD_JDEX_KIND" = bear ] && note_path=''
+  _JD_NEW_NOTE_PATH=$note_path
   dir="$fw/$_JD_NEW_NAME"
   if { [ -n "$note_path" ] && [ -e "$note_path" ]; } || [ -e "$dir" ]; then
     ep=$dir
