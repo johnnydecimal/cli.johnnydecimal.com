@@ -7,6 +7,16 @@ every tool in it, because you update by pulling the whole repo.
 
 Run `jd version` to see which version you have.
 
+## 5.5.0 – 2026-11-30
+
+> AI generated. Reviewed by Johnny.
+
+This release adds iA Writer as a JDex app.
+
+### Features
+
+- With `"jdex": { "app": "ia-writer", "path": "…" }`, `jd new wp` writes a link that opens the work package's note in iA Writer. The JDex must be in iA Writer's iCloud folder, `~/Library/Mobile Documents/27N4MQEA55~pro~writer/Documents`. To open the link, turn on URL commands in iA Writer's settings. Stepan Kuzmin contributed it in #24.
+
 ## 5.4.0 – 2026-11-30
 
 > AI generated. Reviewed by Johnny.
