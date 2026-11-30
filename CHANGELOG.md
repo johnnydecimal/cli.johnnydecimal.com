@@ -7,6 +7,17 @@ every tool in it, because you update by pulling the whole repo.
 
 Run `jd version` to see which version you have.
 
+## 5.4.0 – 2026-11-30
+
+> AI generated. Reviewed by Johnny.
+
+This release lets jd create a `+ name` folder from the JDex.
+
+### Features
+
+- If the JDex has the note `14.32+ ntfy`, and 14.32 contains no `+ ntfy`, `jd 14.32+ ntfy` creates the folder `+ ntfy` in 14.32 and changes to it. The folder has the name of the note. If 14.32 has no folder, jd creates that from the JDex first, as `jd 14.32` does.
+- jd creates the folder only if the word search finds no folder such as `14.32+ ntfy` beside 14.32.
+
 ## 5.3.0 – 2026-11-20
 
 > AI generated. Reviewed by Johnny.
