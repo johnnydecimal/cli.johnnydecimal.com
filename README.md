@@ -292,7 +292,7 @@ Templates are in the filesystem. jd finds them by number, so the config does not
   - Anything else in double braces that jd does not recognize is left out of the note, and jd prints a warning.
 - A line that contains `{{NOTES_URL}}` or `{{TASKS_URL}}` is left out when there is no such link: no adapter is set, or you gave `--no-tasks`. This applies to the note and to the Things template.
 - A line with lines indented under it is left out when all of those lines are left out. So `- Related:` is left out when it has no link left under it.
-- `{{PARENT_LINK}}` is the note app's link to the ID's own JDex note. In Obsidian and in Bear it is a wiki-link, for example `[[21.41 Videos]]`, so the app lists the work package in the backlinks of the ID's note. jd does not write to the ID's note.
+- `{{PARENT_LINK}}` is a wiki-link to the ID's own JDex note, for example `[[21.41 Videos]]`, so the note app lists the work package in the backlinks of the ID's note. jd does not write to the ID's note.
   - A line that contains `{{PARENT_LINK}}` is left out when the JDex has no app.
   - The ID's note can be in a folder with the same name: `21.41 Videos/21.41 Videos.md`.
   - It is also left out when the JDex has no note for the ID, or more than one. jd prints a warning, with the code `no_parent_note`.
