@@ -79,7 +79,9 @@ cat >"$_jd_t_bear/notes.json" <<'EOF'
   {"id": "N8", "title": "21.12 Bear only", "location": "notes",
    "tags": ["#20-29 Area two/21 Category, twentyone#"]},
   {"id": "N9", "title": "31.11 Pear", "location": "notes",
-   "tags": ["#P76 Personal/30-39 Area three/31 Category thirtyone#"]}
+   "tags": ["#P76 Personal/30-39 Area three/31 Category thirtyone#"]},
+  {"id": "N10", "title": "11.11+ Bear plus", "location": "notes",
+   "tags": ["#10-19 Area one/11 Category eleven#"]}
 ]
 EOF
 
@@ -152,6 +154,12 @@ _jd_t_run jd 21.12
 _jd_t_status 'create id: exit status' 0
 _jd_t_at 'create id: from a note in Bear' \
   "$JD_FX_ROOT/20-29 Area two/21 Category twentyone/21.12 Bear only"
+
+# A note '11.11+ Bear plus' in Bear: jd creates '+ Bear plus' in 11.11.
+_jd_t_run jd 11.11+ bear plus
+_jd_t_status 'create plus: exit status' 0
+_jd_t_at 'create plus: from a note in Bear' \
+  "$JD_FX_ROOT/10-19 Area one/11 Category eleven/11.11 First ID/+ Bear plus"
 
 # ------------------------------------------------------------ jd new id
 

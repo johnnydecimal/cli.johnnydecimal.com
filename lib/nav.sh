@@ -316,6 +316,25 @@ _jd_nav_make_id() {
   printf '%s' "$cm/$name"
 }
 
+# The name in '14.32+ amazon ses' or '14.32+amazon ses': 'amazon ses'.
+# $1 the first word, $2+ the rest.
+_jd_nav_plus_name() {
+  local name=${1#*+}
+  shift
+  if [ $# -gt 0 ]; then
+    if [ -n "$name" ]; then name="$name $*"; else name="$*"; fi
+  fi
+  printf '%s' "$name"
+}
+
+# The folders for ID or work package $2 in tree $1.
+_jd_nav_plus_id() {
+  case $2 in
+    [Ww]*) _jd_nav_find "$1" 2 d -iname "$2" -o -iname "$2 *" -o -iname "$2~*" ;;
+    *) _jd_nav_find "$1" 3 d -name "$2" -o -name "$2 *" ;;
+  esac
+}
+
 # Print the folder '+ name' inside the folder for an ID or a work
 # package. $1 tree, $2 the first word, '14.32+' or '14.32+discord', $3+
 # the rest of the name. 'jd 14.32+ amazon ses' is '+ amazon ses'.
@@ -324,21 +343,14 @@ _jd_nav_make_id() {
 # nothing, if there is no name or if the ID or work package does not
 # have exactly one folder. Returns 2 if that folder does not contain
 # exactly one '+ name', and prints the error message that _jd_nav prints
-# if the word search finds nothing too. This does not create the ID's
-# folder from the JDex: a new folder contains no '+ name'.
+# if the word search finds nothing too.
 _jd_nav_plus() {
   local tree=$1 id name m
   id=${2%%+*}
-  name=${2#*+}
-  shift 2
-  if [ $# -gt 0 ]; then
-    if [ -n "$name" ]; then name="$name $*"; else name="$*"; fi
-  fi
+  shift
+  name=$(_jd_nav_plus_name "$@")
   [ -n "$name" ] || return 1
-  case $id in
-    [Ww]*) m=$(_jd_nav_find "$tree" 2 d -iname "$id" -o -iname "$id *" -o -iname "$id~*") ;;
-    *) m=$(_jd_nav_find "$tree" 3 d -name "$id" -o -name "$id *") ;;
-  esac
+  m=$(_jd_nav_plus_id "$tree" "$id")
   [ -n "$m" ] && [ "$(printf '%s' "$m" | grep -c '^')" -eq 1 ] || return 1
   m=$(_jd_nav_find "$m" 1 d -iname "+ $name")
   if [ -z "$m" ] || [ "$(printf '%s' "$m" | grep -c '^')" -ne 1 ]; then
@@ -346,6 +358,42 @@ _jd_nav_plus() {
     return 2
   fi
   printf '%s' "$m"
+}
+
+# The JDex has the entry '14.32+ ntfy' but the ID's folder contains no
+# '+ ntfy': create that folder, named from the JDex entry. If the ID has
+# no folder, create it from the JDex first, as 'jd 14.32' does. $1 root,
+# $2 the first word, $3+ the rest of the name, as _jd_nav_plus.
+# $_JD_JDEX_* are set. Prints the new path on stdout. Returns 1 if it
+# does not apply, 2 if it applies but failed.
+_jd_nav_make_plus() {
+  local root=$1 id name jm m
+  id=${2%%+*}
+  shift
+  name=$(_jd_nav_plus_name "$@")
+  [ -n "$name" ] || return 1
+  case $_JD_JDEX_KIND in
+    nested | flat) [ -d "$_JD_JDEX_PATH" ] || return 1 ;;
+    bear) ;;
+    *) return 1 ;;
+  esac
+  jm=$(_jd_jdex_find plus "$id+ $name" 2>/dev/null)
+  [ "$(printf '%s' "$jm" | grep -c '^')" -eq 1 ] || return 1
+  name=${jm##*"$(printf '\t')"}
+  name="+ ${name#*+ }"
+  name=${name%.md}
+  m=$(_jd_nav_plus_id "$root" "$id")
+  if [ -z "$m" ]; then
+    m=$(_jd_nav_make_id "$root" "" "$id")
+    case $? in
+      1) return 1 ;;
+      2) return 2 ;;
+    esac
+  fi
+  [ "$(printf '%s' "$m" | grep -c '^')" -eq 1 ] || return 1
+  mkdir -- "$m/$name" || return 2
+  printf 'jd: created %s in %s from the JDex\n' "$name" "${m##*/}" >&2
+  printf '%s' "$m/$name"
 }
 
 # Word search for IDs inside one area or category. $1 tree, $2 mode,
@@ -365,7 +413,7 @@ _jd_nav_search_in() {
 }
 
 _jd_nav() {
-  local sys=$1 cfg root jdex tree mode type a c id m wm t plus
+  local sys=$1 cfg root jdex tree mode type a c id m wm t plus isplus
   shift
   # 'jdex' as the first word is the JDex, whether the user typed it or
   # the jdex command passed it. It is read here so that 'jdex version'
@@ -533,10 +581,14 @@ _jd_nav() {
   # the folder for 14.32, if there is one. If there is not, the words
   # are a word search, which finds an extend-the-end such as
   # '14.32+ Discord' beside the ID. If the word search finds nothing
-  # too, the error names the folder that 14.32 does not contain.
+  # too, and the JDex has the entry '14.32+ Discord', jd creates the
+  # folder '+ Discord'. Otherwise the error names the folder that 14.32
+  # does not contain.
   plus=''
+  isplus=''
   case $1 in
     [0-9][0-9].[0-9][0-9]+* | [Ww][0-9][0-9][0-9][0-9]+*)
+      isplus=y
       m=$(_jd_nav_plus "$tree" "$@")
       case $? in
         0) _jd_nav_arrive "$m"; return ;;
@@ -607,9 +659,16 @@ $wm"
           m=$wm
         fi
       fi
-      if [ -z "$m" ] && [ -n "$plus" ]; then
-        _jd_nav_err "$plus"
-        return 1
+      if [ -z "$m" ] && [ -n "$isplus" ]; then
+        m=$(_jd_nav_make_plus "$root" "$@")
+        case $? in
+          0) _jd_nav_arrive "$m"; return ;;
+          2) return 1 ;;
+        esac
+        if [ -n "$plus" ]; then
+          _jd_nav_err "$plus"
+          return 1
+        fi
       fi
       _jd_nav_go "$tree" "$mode" "'$*'" "$m"
       ;;

@@ -115,6 +115,13 @@ _jd_jdex_wp_words() {
   _jd_nav_find "$dir" "$depth" a "${tests[@]}"
 }
 
+# The note '$2.md' in JDex folder $1, ignoring case, for an
+# extend-the-end such as '14.32+ ntfy'. It can be beside the ID's note,
+# or inside the ID's folder, so it is found at any depth to 5.
+_jd_jdex_find_plus() {
+  find -L "$1" -mindepth 1 -maxdepth 5 -type f -iname "$2.md" 2>/dev/null | sort
+}
+
 # A nested JDex. The depths are the filesystem's: area 1, category 2,
 # ID 3, and a work package 2, in the W0000 area.
 _jd_jdex_find_nested() {
@@ -125,6 +132,7 @@ _jd_jdex_find_nested() {
     category) _jd_nav_find "$t" 2 d -name "$1" -o -name "$1 *" ;;
     id) _jd_nav_find "$t" 3 a -name "$1" -o -name "$1 *" -o -name "$1.md" ;;
     wp) _jd_nav_find "$t" 2 a -iname "$1" -o -iname "$1 *" -o -iname "$1~*" -o -iname "$1.md" ;;
+    plus) _jd_jdex_find_plus "$t" "$1" ;;
     search-area)
       c=$(_jd_nav_find "$t" 1 d -name "$1" -o -name "$1 *")
       shift
@@ -165,6 +173,7 @@ _jd_jdex_find_flat() {
         _jd_nav_find "$w" 1 a -iname "$1" -o -iname "$1 *" -o -iname "$1~*" -o -iname "$1.md"
       done
       ;;
+    plus) _jd_jdex_find_plus "$t" "$1" ;;
     search-area | search-category)
       shift
       _jd_jdex_words "$t" 1 "$x" "$@"
@@ -182,7 +191,7 @@ _jd_jdex_find_flat() {
 # Find entries in the JDex. $1 what to find, then its arguments:
 #
 #   area 10-19            category 11            id 11.11
-#   wp W0012              search word...
+#   wp W0012              plus '14.32+ ntfy'     search word...
 #   search-area 10-19 word...                    search-category 11 word...
 #
 # A search matches an ID entry, or a work package entry, whose name

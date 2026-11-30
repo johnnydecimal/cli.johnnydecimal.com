@@ -147,6 +147,7 @@ _jd_bear_find() {
       lt = tolower($3)
       if (lt == la || index(lt, la " ") == 1 || index(lt, la "~") == 1) out(1, "bear:note:" $2, rel($4) "/" $3, $3)
     }
+    what == "plus" && tolower($3) == la { out(1, "bear:note:" $2, rel($5 != "" ? $5 : $4) "/" $3, $3) }
     what == "search-area" && $5 != "" && is(last($4), arg) && idlike($3) && words($3) { out(1, "bear:note:" $2, rel($5) "/" $3, $3) }
     what == "search-category" && $5 != "" && is(last($5), arg) && idlike($3) && words($3) { out(1, "bear:note:" $2, rel($5) "/" $3, $3) }
     what == "search" && $5 != "" && idlike($3) && words($3) { out(1, "bear:note:" $2, rel($5) "/" $3, $3) }
