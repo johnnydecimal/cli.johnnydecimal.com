@@ -8,6 +8,7 @@
 #
 #   jd new id 21 A title       the next free ID in category 21
 #   jd new id 21.34 A title    exactly ID 21.34
+#   jd new id 21.34+ Name      the extension '21.34+ Name' of ID 21.34
 #   jd new wp 21.34 A title    a work package for ID 21.34
 #
 # An ID is a JDex note and a folder. A work package is those two, a W
@@ -57,6 +58,7 @@ usage: <system> new <noun> ...
 
   jd new id 21 A title          create the next free ID in category 21
   jd new id 21.34 A title       create ID 21.34
+  jd new id 21.34+ Name         create the extension '21.34+ Name'
   jd new wp 21.34 A title       create a work package for ID 21.34
 
 Run 'jd new id --help' or 'jd new wp --help' for more.
@@ -69,6 +71,7 @@ usage: <system> new id <category or ID> <title>
 
   jd new id 21 A title          the next free ID in category 21
   jd new id 21.34 A title       exactly ID 21.34, if it is not used
+  jd new id 21.34+ Name         the extension '21.34+ Name' of ID 21.34
 
 It creates:
 
@@ -89,6 +92,11 @@ with that tag.
 If the filesystem already has a folder with the new ID's number, jd
 exits with an error, names the folder, and creates nothing.
 
+For an extension, the note is '21.34+ Name', and the folder is '+ Name'
+in the folder for 21.34. '21.34+Name' also works. 21.34 must be in the
+JDex. If 21.34 has no folder, jd creates it from the JDex. The name
+cannot contain '+'. In the template, {{ID}} is '21.34+'.
+
 The ID template is the first 'ID template.md' that jd finds in the
 filesystem, in the templates ID of the category, then of the area, then
 of the system. For category 21: 21.03, 20.03, 00.03. With no template,
@@ -100,6 +108,8 @@ part of the title. You can put flags before the noun, after it, or
 after the title.
 
       --dry-run       print what it would create, and create nothing
+      --no-folder     create the note, and no folder. 'jd 21.34' or
+                       'jd 21.34+ name' creates the folder later
       --json          print one JSON object on stdout instead of the
                        usual lines. { "ok": true, ... } or, on error,
                        { "ok": false, "code": "...", ... }
@@ -378,6 +388,7 @@ _jd_new_flag() {
     --help) _JD_NEW_HELP=1 ;;
     --dry-run) _JD_NEW_DRY=1 ;;
     --no-tasks) _JD_NEW_USE_TASKS=0 ;;
+    --no-folder) _JD_NEW_USE_FOLDER=0 ;;
     --refresh) _JD_NEW_REFRESH=1 ;;
     --json) _JD_NEW_JSON=1 ;;
     *) return 1 ;;
@@ -536,6 +547,7 @@ _jd_new_write_note() {
 #   num       the W number. Empty for an ID
 #   id        the ID
 #   name      the name of the note and the folder
+#   folder    the folder. Empty with --no-folder
 #   template  the template note used. Empty when there was none
 #   parentLink  the note app's link to the ID's JDex note. Empty for an
 #             ID, with no notes adapter, or when the JDex has no one
@@ -601,6 +613,7 @@ _jd_new() {
   _JD_NEW_VALUES_JSON='{}'
   _JD_NEW_DRY=0
   _JD_NEW_USE_TASKS=1
+  _JD_NEW_USE_FOLDER=1
   _JD_NEW_REFRESH=0
   _JD_NEW_CODE=''
   _JD_NEW_PATH=''
@@ -779,56 +792,67 @@ _jd_new_id_template() {
   return 0
 }
 
-_jd_new_id() {
-  local scope c nn max jcat fcat note_path dir used
+# The extension of ID $1, such as '21.34+ Name'. $2 the category folder
+# in the filesystem. Reads $_JD_NEW_TITLE. Sets $_JD_NEW_ID, to '21.34+',
+# $_JD_NEW_NAME, and $_JD_NEW_DIR, the folder '+ Name' in the ID's
+# folder, which is the one that 'jd 21.34+ name' finds or creates.
+# $_JD_NEW_MAKE_ID is 1 if the ID has no folder yet. Creates nothing.
+_jd_new_id_plus() {
+  local id=$1 fcat=$2 jm m
+  _JD_NEW_MAKE_ID=0
+  _JD_NEW_ID="$id+"
+  _jd_new_title || return 1
+  case $_JD_NEW_TITLE in
+    *+*) _jd_new_fail title_has_plus '' "the name of an extension cannot contain '+'"; return 1 ;;
+  esac
+  _JD_NEW_NAME="$_JD_NEW_ID $_JD_NEW_TITLE"
 
-  [ $# -gt 0 ] || { _jd_new_usage_id >&2; _JD_NEW_CODE=no_id; return 1; }
-  scope=$1
-  shift
-  _jd_new_rest "$@" || return 1
-  [ "$_JD_NEW_HELP" -eq 1 ] && { _jd_new_usage_id; return 0; }
-
-  if [ "$_JD_NEW_REFRESH" -eq 1 ] || [ "$_JD_NEW_USE_TASKS" -eq 0 ]; then
-    _jd_new_fail unknown_option '' "--refresh and --no-tasks are for 'jd new wp' only"
+  jm=$(_jd_jdex_find id "$id")
+  if [ -z "$jm" ]; then
+    _jd_new_fail no_id_jdex '' "$id is not in the JDex"
     return 1
   fi
-  case $scope in
-    [0-9][0-9]|[0-9][0-9].) c=${scope%.}; nn='' ;;
-    [0-9][0-9].[0-9][0-9]) c=${scope%.*}; nn=${scope#*.} ;;
+  if [ -n "$(_jd_jdex_find plus "$_JD_NEW_NAME")" ]; then
+    _jd_new_fail exists '' "$_JD_NEW_NAME already exists"
+    return 1
+  fi
+
+  # An extension's folder can also be beside the ID: '21.34+ Name'.
+  m=$(_jd_nav_find "$fcat" 1 d -iname "$_JD_NEW_NAME")
+  _JD_NEW_DIR=$(_jd_nav_plus_id "$_JD_NEW_ROOT" "$id")
+  case $(printf '%s' "$_JD_NEW_DIR" | grep -c '^') in
+    0)
+      if [ "$(printf '%s' "$jm" | grep -c '^')" -ne 1 ]; then
+        _jd_new_fail no_id_root "$fcat" "$id has no folder, and more than one entry in the JDex"
+        return 1
+      fi
+      _JD_NEW_MAKE_ID=1
+      jm=${jm##*"$(printf '\t')"}
+      case $jm in
+        *.md) jm=${jm%.md} ;;
+        *.txt) jm=${jm%.txt} ;;
+      esac
+      _JD_NEW_DIR="$fcat/$jm"
+      ;;
+    1) [ -n "$m" ] || m=$(_jd_nav_find "$_JD_NEW_DIR" 1 a -iname "+ $_JD_NEW_TITLE") ;;
     *)
-      _jd_new_fail not_an_id '' "'$scope' is not a category or an ID - the first word must be one, like 21 or 21.41"
+      _jd_new_fail no_id_root "$fcat" "there is more than one folder for $id"
       return 1
       ;;
   esac
+  if [ -n "$m" ]; then
+    m=$(printf '%s' "$m" | head -1)
+    _jd_new_fail folder_exists "$m" "$_JD_NEW_NAME is not in the JDex, but the filesystem has it: $m"
+    return 1
+  fi
+  _JD_NEW_DIR="$_JD_NEW_DIR/+ $_JD_NEW_TITLE"
+}
 
-  # The category, in both trees, found by the start of its name.
-  fcat=$(_jd_nav_find "$_JD_NEW_ROOT" 2 d -name "$c" -o -name "$c *")
-  if [ "$_JD_JDEX_KIND" = bear ]; then
-    # Bear: the category is a tag.
-    jcat=$(_jd_jdex_find category "$c" | cut -f1)
-    if [ "$(printf '%s' "$jcat" | grep -c '^')" -ne 1 ]; then
-      _jd_new_fail no_category_jdex '' "the JDex in Bear has no one tag for category $c"
-      return 1
-    fi
-    jcat=${jcat#bear:tag:}
-  elif [ "$_JD_JDEX_KIND" = flat ]; then
-    # A flat JDex: no area folders, the notes are in the root. The root
-    # is the category. Only the notes named c.NN count, so the other
-    # categories in the root do not. No folder below the root is read
-    # as a category, whatever its name.
-    jcat=$_JD_NEW_JDEX
-  else
-    # A nested JDex. It can also have a note in its root.
-    jcat=$(_jd_nav_find "$_JD_NEW_JDEX" 2 d -name "$c" -o -name "$c *")
-  fi
-  if [ "$(printf '%s' "$jcat" | grep -c '^')" -ne 1 ]; then
-    _jd_new_fail no_category_jdex "$_JD_NEW_JDEX" "the JDex has no one folder for category $c: $_JD_NEW_JDEX"
-    return 1
-  fi
-  if [ "$(printf '%s' "$fcat" | grep -c '^')" -ne 1 ]; then
-    _jd_new_fail no_category_root "$_JD_NEW_ROOT" "the system has no one folder for category $c: $_JD_NEW_ROOT"
-    return 1
-  fi
+# The next free ID in category $1, or ID $1.$2 if $2 is not empty. $3 the
+# category in the JDex, $4 in the filesystem. Reads $_JD_NEW_TITLE. Sets
+# $_JD_NEW_ID, $_JD_NEW_NAME and $_JD_NEW_DIR. Creates nothing.
+_jd_new_id_number() {
+  local c=$1 nn=$2 jcat=$3 fcat=$4 used max dir
 
   used=$(_jd_new_used_ids "$c" "$jcat")
   if [ -n "$nn" ]; then
@@ -864,13 +888,82 @@ _jd_new_id() {
 
   _jd_new_title || return 1
   _JD_NEW_NAME="$_JD_NEW_ID $_JD_NEW_TITLE"
+  _JD_NEW_DIR="$fcat/$_JD_NEW_NAME"
+}
+
+_jd_new_id() {
+  local scope c nn jcat fcat note_path dir
+
+  [ $# -gt 0 ] || { _jd_new_usage_id >&2; _JD_NEW_CODE=no_id; return 1; }
+  scope=$1
+  shift
+  # '21.34+Name' is '21.34+' and 'Name'.
+  case $scope in
+    [0-9][0-9].[0-9][0-9]+?*)
+      set -- "${scope#*+}" "$@"
+      scope="${scope%%+*}+"
+      ;;
+  esac
+  _jd_new_rest "$@" || return 1
+  [ "$_JD_NEW_HELP" -eq 1 ] && { _jd_new_usage_id; return 0; }
+
+  if [ "$_JD_NEW_REFRESH" -eq 1 ] || [ "$_JD_NEW_USE_TASKS" -eq 0 ]; then
+    _jd_new_fail unknown_option '' "--refresh and --no-tasks are for 'jd new wp' only"
+    return 1
+  fi
+  case $scope in
+    [0-9][0-9]|[0-9][0-9].) c=${scope%.}; nn='' ;;
+    [0-9][0-9].[0-9][0-9]) c=${scope%.*}; nn=${scope#*.} ;;
+    [0-9][0-9].[0-9][0-9]+) c=${scope%.*}; nn='' ;;
+    *)
+      _jd_new_fail not_an_id '' "'$scope' is not a category or an ID - the first word must be one, like 21 or 21.41"
+      return 1
+      ;;
+  esac
+
+  # The category, in both trees, found by the start of its name.
+  fcat=$(_jd_nav_find "$_JD_NEW_ROOT" 2 d -name "$c" -o -name "$c *")
+  if [ "$_JD_JDEX_KIND" = bear ]; then
+    # Bear: the category is a tag.
+    jcat=$(_jd_jdex_find category "$c" | cut -f1)
+    if [ "$(printf '%s' "$jcat" | grep -c '^')" -ne 1 ]; then
+      _jd_new_fail no_category_jdex '' "the JDex in Bear has no one tag for category $c"
+      return 1
+    fi
+    jcat=${jcat#bear:tag:}
+  elif [ "$_JD_JDEX_KIND" = flat ]; then
+    # A flat JDex: no area folders, the notes are in the root. The root
+    # is the category. Only the notes named c.NN count, so the other
+    # categories in the root do not. No folder below the root is read
+    # as a category, whatever its name.
+    jcat=$_JD_NEW_JDEX
+  else
+    # A nested JDex. It can also have a note in its root.
+    jcat=$(_jd_nav_find "$_JD_NEW_JDEX" 2 d -name "$c" -o -name "$c *")
+  fi
+  if [ "$(printf '%s' "$jcat" | grep -c '^')" -ne 1 ]; then
+    _jd_new_fail no_category_jdex "$_JD_NEW_JDEX" "the JDex has no one folder for category $c: $_JD_NEW_JDEX"
+    return 1
+  fi
+  if [ "$(printf '%s' "$fcat" | grep -c '^')" -ne 1 ]; then
+    _jd_new_fail no_category_root "$_JD_NEW_ROOT" "the system has no one folder for category $c: $_JD_NEW_ROOT"
+    return 1
+  fi
+
+  case $scope in
+    *+) _jd_new_id_plus "${scope%+}" "$fcat" || return 1 ;;
+    *) _jd_new_id_number "$c" "$nn" "$jcat" "$fcat" || return 1 ;;
+  esac
+
   note_path="$jcat/$_JD_NEW_NAME.md"
   [ "$_JD_JDEX_KIND" = bear ] && note_path=''
-  dir="$fcat/$_JD_NEW_NAME"
+  dir=$_JD_NEW_DIR
   if { [ -n "$note_path" ] && [ -e "$note_path" ]; } || [ -e "$dir" ]; then
     _jd_new_fail exists "$dir" "$_JD_NEW_NAME already exists"
     return 1
   fi
+
+  [ "$_JD_NEW_USE_FOLDER" -eq 1 ] || dir=''
 
   _jd_new_id_template "$c" || return 1
   _jd_new_read_template "$_JD_NEW_TEMPLATE" || return 1
@@ -886,11 +979,23 @@ _jd_new_id() {
     fi
     [ -n "$_JD_NEW_TEMPLATE" ] && _jd_new_say "from    $_JD_NEW_TEMPLATE"
     [ -n "$_JD_NEW_TOFILL_NAMES" ] && _jd_new_say "not set $_JD_NEW_TOFILL_NAMES, so the note has the brief"
-    _jd_new_say "folder  $dir"
+    [ -n "$dir" ] && _jd_new_say "folder  $dir"
     _jd_new_say 'nothing was created'
     [ "$_JD_NEW_JSON" -eq 1 ] && _jd_new_emit_ok true "$note_path" "$dir"
     return 0
   fi
+
+  # The ID of an extension has no folder: create it from the JDex first.
+  case $scope in
+    *+)
+      if [ -n "$dir" ] && [ "$_JD_NEW_MAKE_ID" -eq 1 ]; then
+        _jd_nav_make_id "$_JD_NEW_ROOT" '' "${scope%+}" >/dev/null || {
+          [ -n "$_JD_NEW_CODE" ] || _JD_NEW_CODE=mkdir_failed
+          return 1
+        }
+      fi
+      ;;
+  esac
 
   if [ "$_JD_JDEX_KIND" = bear ]; then
     _jd_new_write_bear "$_JD_NEW_NAME" "$jcat" || return 1
@@ -898,17 +1003,20 @@ _jd_new_id() {
   else
     _jd_new_write_note "$note_path" || return 1
   fi
-  mkdir -- "$dir" || { _jd_new_fail mkdir_failed "$dir" "could not create $dir"; return 1; }
-  _jd_new_say "folder  $dir"
+  if [ -n "$dir" ]; then
+    mkdir -- "$dir" || { _jd_new_fail mkdir_failed "$dir" "could not create $dir"; return 1; }
+    _jd_new_say "folder  $dir"
+  fi
 
   # --json is the machine interface, and the object is the whole output,
   # so jd does not change folder. Without it, the new folder is where
   # you want to be, so jd changes to it, the same as after any other
-  # move.
+  # move. With --no-folder there is no folder to change to.
   if [ "$_JD_NEW_JSON" -eq 1 ]; then
     _jd_new_emit_ok false "$note_path" "$dir"
     return 0
   fi
+  [ -n "$dir" ] || return 0
   _jd_nav_arrive "$dir"
 }
 
@@ -1101,6 +1209,11 @@ _jd_new_wp() {
     _jd_new_rest "$@" || return 1
   fi
   [ "$_JD_NEW_HELP" -eq 1 ] && { _jd_new_usage_wp; return 0; }
+
+  if [ "$_JD_NEW_USE_FOLDER" -eq 0 ]; then
+    _jd_new_fail unknown_option '' "--no-folder is for 'jd new id' only"
+    return 1
+  fi
 
   _jd_new_old_keys
 

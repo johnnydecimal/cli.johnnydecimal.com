@@ -245,6 +245,7 @@ The title does not require quotes. It is every word after the category or ID, up
 ```sh
 jd new id 21 A title        # the next free ID in category 21
 jd new id 21.34 A title     # exactly ID 21.34, if it is not used
+jd new id 21.34+ Name       # the extension '21.34+ Name' of ID 21.34
 jd new wp 21.34 A title     # a work package for ID 21.34
 ```
 
@@ -252,7 +253,7 @@ jd new wp 21.34 A title     # a work package for ID 21.34
 
 ### `jd new id`
 
-- It creates the JDex note and the folder.
+- It creates the JDex note and the folder. With `--no-folder`, it creates only the note, and does not change the directory. `jd 21.34` or `jd 21.34+ name` creates the folder later, from the JDex.
 - The next free ID is one more than the highest ID in the category.
   - It counts the IDs in the JDex: the entries directly in the category, and directly in its archive, the .09 ID. For category 21, that is `21` and `21.09`.
   - In a flat JDex, jd counts the notes in the root that start with the category's number, and writes the new note to the root.
@@ -262,6 +263,11 @@ jd new wp 21.34 A title     # a work package for ID 21.34
   - If the filesystem already has a folder with the new ID's number, jd exits with an error that names the folder.
   - It is never lower than .11.
   - A gap is not filled.
+- `jd new id 21.34+ Name` creates an extension of 21.34: the JDex note `21.34+ Name`, and the folder `+ Name` in the folder for 21.34. `jd new id 21.34+Name` is the same command.
+  - 21.34 must be in the JDex. If 21.34 has no folder, jd creates it from the JDex.
+  - If the JDex or the filesystem already has the extension, jd exits with an error. Case is ignored.
+  - The name cannot contain `+`.
+  - The note is created from `ID template.md`. `{{ID}}` is `21.34+`, `{{TITLE}}` is `Name`, and `{{NAME}}` is `21.34+ Name`.
 
 ### `jd new wp`
 

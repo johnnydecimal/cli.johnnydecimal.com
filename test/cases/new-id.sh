@@ -363,6 +363,113 @@ _jd_t_eq 'no template: the note is blank' '' \
 _jd_t_run jd new id --dry-run 22 A dry run with no template
 _jd_t_contains 'no template: a dry run prints it too' 'no ID template' "$JD_T_ERR"
 
+# ---------------------------------------------------------- an extension
+#
+# '22.11+ Name' is a note in the JDex category, and a folder '+ Name' in
+# the folder for 22.11.
+
+_jd_fx_reset
+_jd_fx_build_templates
+
+_jd_t_run jd new id --dry-run --json 22.11+ Base row
+_jd_t_status 'extension: dry run, exit status' 0
+_jd_t_eq 'extension: the ID' '22.11+' "$(_jd_t_json '.id')"
+_jd_t_eq 'extension: the title' 'Base row' "$(_jd_t_json '.title')"
+_jd_t_eq 'extension: the name' '22.11+ Base row' "$(_jd_t_json '.name')"
+_jd_t_eq 'extension: the note' "$_jd_t_j22/22.11+ Base row.md" "$(_jd_t_json '.note')"
+_jd_t_eq 'extension: the folder' "$_jd_t_f22/22.11 Widget one/+ Base row" "$(_jd_t_json '.folder')"
+if [ -e "$_jd_t_f22/22.11 Widget one/+ Base row" ] || [ -e "$_jd_t_j22/22.11+ Base row.md" ]; then
+  _jd_t_bad 'extension: a dry run creates nothing' 'nothing' 'a folder or a note'
+else
+  _jd_t_ok 'extension: a dry run creates nothing'
+fi
+
+_jd_t_run jd new id 22.11+ Base row
+_jd_t_status 'extension: exit status' 0
+_jd_t_at 'extension: cds to the new folder' "$_jd_t_f22/22.11 Widget one/+ Base row"
+_jd_t_eq 'extension: the note, from the template' 'Area template for 22.11+, Base row' \
+  "$(cat "$_jd_t_j22/22.11+ Base row.md" 2>/dev/null)"
+_jd_t_run jd 22.11+ base row
+_jd_t_at 'extension: jd finds it' "$_jd_t_f22/22.11 Widget one/+ Base row"
+
+_jd_t_run jd new id 22.11+Hazel app
+_jd_t_at 'extension: no space after the +' "$_jd_t_f22/22.11 Widget one/+ Hazel app"
+
+_jd_t_run jd new id --dry-run 22 Next
+_jd_t_contains 'extension: the next free ID does not change' '22.13 Next' "$JD_T_ERR"
+
+_jd_t_run jd new id --json 22.11+ BASE ROW
+_jd_t_status 'extension: in the JDex, exit status' 1
+_jd_t_eq 'extension: in the JDex, ignoring case' 'exists' "$(_jd_t_json '.code')"
+
+mkdir -p "$_jd_t_f22/22.11 Widget one/+ Inside" "$_jd_t_f22/22.11+ Beside"
+_jd_t_run jd new id --json 22.11+ inside
+_jd_t_eq 'extension: a folder in the ID, the code is folder_exists' 'folder_exists' \
+  "$(_jd_t_json '.code')"
+_jd_t_run jd new id --json 22.11+ beside
+_jd_t_eq 'extension: a folder beside the ID, the code is folder_exists' 'folder_exists' \
+  "$(_jd_t_json '.code')"
+
+_jd_t_run jd new id --json 22.40+ Orphan
+_jd_t_eq 'extension: the ID is not in the JDex' 'no_id_jdex' "$(_jd_t_json '.code')"
+_jd_t_run jd new id --json 22.11+ One +Two
+_jd_t_eq 'extension: a + in the name' 'title_has_plus' "$(_jd_t_json '.code')"
+_jd_t_run jd new id --json 22.11+
+_jd_t_eq 'extension: no name' 'no_title' "$(_jd_t_json '.code')"
+_jd_t_run jd new id --json W0189+ Notes
+_jd_t_eq 'extension: not for a work package' 'not_an_id' "$(_jd_t_json '.code')"
+
+# 12.99 is in the JDex, and has no folder.
+_jd_t_f12="$JD_FX_ROOT/10-19 Area one/12 Category twelve"
+_jd_t_run jd new id --json --dry-run 12.99+ Child
+_jd_t_eq 'extension: no ID folder, a dry run names it' "$_jd_t_f12/12.99 Made by jd/+ Child" \
+  "$(_jd_t_json '.folder')"
+if [ -e "$_jd_t_f12/12.99 Made by jd" ]; then
+  _jd_t_bad 'extension: no ID folder, a dry run creates nothing' 'nothing' 'a folder'
+else
+  _jd_t_ok 'extension: no ID folder, a dry run creates nothing'
+fi
+_jd_t_run jd new id 12.99+ Child
+_jd_t_status 'extension: no ID folder, exit status' 0
+_jd_t_at 'extension: no ID folder, creates both' "$_jd_t_f12/12.99 Made by jd/+ Child"
+
+# ------------------------------------------------------------ --no-folder
+
+_jd_fx_reset
+_jd_fx_build_templates
+
+_jd_t_run jd new id --dry-run 22 Dry note --no-folder
+_jd_t_status 'no folder: dry run, exit status' 0
+_jd_t_lacks 'no folder: a dry run names no folder' 'folder  ' "$JD_T_ERR"
+
+_jd_t_run jd new id 22 Note only --no-folder
+_jd_t_status 'no folder: exit status' 0
+_jd_t_at 'no folder: does not change folder' "$JD_T_TMP"
+_jd_t_eq 'no folder: prints no path' '' "$JD_T_OUT"
+if [ -f "$_jd_t_j22/22.13 Note only.md" ] && [ ! -e "$_jd_t_f22/22.13 Note only" ]; then
+  _jd_t_ok 'no folder: creates the note and no folder'
+else
+  _jd_t_bad 'no folder: creates the note and no folder' 'the note only' 'something else'
+fi
+_jd_t_run jd 22.13
+_jd_t_at 'no folder: jd creates the folder later' "$_jd_t_f22/22.13 Note only"
+
+_jd_t_run jd new id --no-folder --json 12.99+ Note child
+_jd_t_status 'no folder: an extension, exit status' 0
+_jd_t_eq 'no folder: --json has an empty folder' '' "$(_jd_t_json '.folder')"
+if [ -f "$(_jd_t_json '.note')" ] && [ ! -e "$_jd_t_f12/12.99 Made by jd" ]; then
+  _jd_t_ok 'no folder: an extension, does not create the folder for its ID'
+else
+  _jd_t_bad 'no folder: an extension, does not create the folder for its ID' \
+    'the note only' 'something else'
+fi
+_jd_t_run jd 12.99+ note child
+_jd_t_at 'no folder: an extension, jd creates both folders later' \
+  "$_jd_t_f12/12.99 Made by jd/+ Note child"
+
+_jd_t_run jd new wp --json --no-folder 22.11 A title
+_jd_t_eq 'no folder: not for a work package' 'unknown_option' "$(_jd_t_json '.code')"
+
 # ------------------------------------------------------------ a flat JDex
 #
 # Some JDexes have no category folders: the notes are in the root. The
@@ -425,6 +532,12 @@ rm -rf "$_jd_t_flat/21.09 Archive"
 # 22.11 is used, and it does not count for 21.
 _jd_t_run jd new id --json 22.11 Flat other category
 _jd_t_eq 'flat: another category is counted for itself' 'exists' "$(_jd_t_json '.code')"
+
+# An extension's note is in the root too.
+_jd_t_run jd new id 21.35+ Flat child
+_jd_t_at 'flat: an extension, the folder' "$_jd_t_f21/21.35 Some title/+ Flat child"
+[ -f "$_jd_t_flat/21.35+ Flat child.md" ] && _jd_t_ok 'flat: an extension, the note is in the root' ||
+  _jd_t_bad 'flat: an extension, the note is in the root' '21.35+ Flat child.md' 'nothing'
 
 # A category with no notes yet starts at .11.
 _jd_t_run jd new id --dry-run 37 Flat first

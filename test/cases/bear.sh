@@ -184,6 +184,13 @@ _jd_t_run jd new id --json 12 No tag
 _jd_t_status 'new id: no category tag, exit status' 1
 _jd_t_eq 'new id: no category tag' 'no_category_jdex' "$(printf '%s' "$JD_T_OUT" | jq -r '.code')"
 
+_jd_t_run jd new id --dry-run 11.12+ Bear child
+_jd_t_status 'new id: an extension, exit status' 0
+_jd_t_contains 'new id: an extension has the category tag' \
+  'note    Bear: 11.12+ Bear child, #10-19 Area one/11 Category eleven#' "$JD_T_ERR"
+_jd_t_run jd new id --json 11.11+ Bear Plus
+_jd_t_eq 'new id: an extension that is in Bear' 'exists' "$(printf '%s' "$JD_T_OUT" | jq -r '.code')"
+
 # ------------------------------------------------------------ jd new wp
 
 _jd_t_run jd new wp --json --dry-run 11.11 Bear work

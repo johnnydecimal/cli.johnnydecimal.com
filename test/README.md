@@ -77,7 +77,7 @@ The last block totals every case run and prints `PASS` or `FAIL`.
 | `cases/paths.sh` | Where jd stores its files: the XDG paths, `~/.jd`, the old place, and `jd paths`. |
 | `cases/move.sh` | `jd move` and `jd undo move`, and the journal they write. |
 | `cases/new.sh` | `jd new wp`, and what every `jd new` shares: the noun and help. |
-| `cases/new-id.sh` | `jd new id`: the next free ID, and the ID template search. |
+| `cases/new-id.sh` | `jd new id`: the next free ID, the ID template search, and extensions. |
 | `cases/prompt.sh` | `_jd_pwd`, the prompt path, in zsh and in bash. |
 | `cases/setup.sh` | `jd agent-setup`, the prompt for your agent, and the `no config` error that names it. |
 | `cases/tree.sh` | The match list, when a search finds more than one thing. |

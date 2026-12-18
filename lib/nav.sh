@@ -102,7 +102,8 @@ usage: <system> [jdex] [target]
                         config file for you. 'jd agent-setup --help'
                         prints more
   <system> new id 21 A title
-                        create the next free ID in category 21.
+                        create the next free ID in category 21. '21.34+
+                        Name' creates an extension of ID 21.34.
                         'jd new id --help' prints more
   <system> new wp 21.41 A title
                         create a new work package. 'jd new wp --help'
