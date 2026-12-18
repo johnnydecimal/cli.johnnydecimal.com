@@ -199,7 +199,7 @@ _jd_move_folder() {
       m=$(_jd_nav_find "$root" 2 d -iname "$id" -o -iname "$id *" -o -iname "$id~*")
       ;;
     *)
-      _jd_move_fail not_an_id '' "'$id' is not an ID or a W number - say where to move it, like 21.34 or W0189"
+      _jd_move_fail not_an_id '' "'$id' is not an ID or a W number - an ID is required, like 21.34 or W0189"
       return 1
       ;;
   esac
@@ -355,7 +355,7 @@ _jd_move_gate() {
   command -v jq >/dev/null 2>&1 || { _jd_move_fail no_jq '' "jq is not installed"; return 1; }
   _jd_paths_note journal
   _jd_move_journal_ready "$_JD_MOVE_JOURNAL" || {
-    _jd_move_fail journal_not_writable "$_JD_MOVE_JOURNAL" "cannot write the journal, so nothing moves: $_JD_MOVE_JOURNAL"
+    _jd_move_fail journal_not_writable "$_JD_MOVE_JOURNAL" "cannot write the journal, so nothing was moved: $_JD_MOVE_JOURNAL"
     return 1
   }
 }
@@ -431,8 +431,8 @@ _jd_move_inner() {
 
   src=$_JD_MOVE_W1
   id=$_JD_MOVE_W2
-  [ -n "$src" ] || { _jd_move_usage >&2; _jd_move_fail no_path '' "say what to move, and where: jd move <path> <id>"; return 1; }
-  [ -n "$id" ] || { _jd_move_fail no_id '' "say where to move it: jd move <path> <id>"; return 1; }
+  [ -n "$src" ] || { _jd_move_usage >&2; _jd_move_fail no_path '' "a path and an ID are required: jd move <path> <id>"; return 1; }
+  [ -n "$id" ] || { _jd_move_fail no_id '' "an ID is required: jd move <path> <id>"; return 1; }
 
   # '21.34/Bank statements' is the ID, then one subfolder. Only one level
   # is supported for now, so jd rejects a second '/'.
@@ -467,11 +467,11 @@ _jd_move_inner() {
       ;;
   esac
   if [ ! -e "$src" ] && [ ! -L "$src" ]; then
-    _jd_move_fail no_source "$src" "nothing at $src"
+    _jd_move_fail no_source "$src" "$src does not exist"
     return 1
   fi
   _JD_MOVE_FROM=$(_jd_move_abs "$src") || {
-    _jd_move_fail no_source "$src" "nothing at $src"
+    _jd_move_fail no_source "$src" "$src does not exist"
     return 1
   }
   if [ -d "$_JD_MOVE_FROM" ] && [ ! -L "$_JD_MOVE_FROM" ]; then
@@ -532,7 +532,7 @@ _jd_move_inner() {
     return 1
   fi
   if [ -e "$_JD_MOVE_TO" ] || [ -L "$_JD_MOVE_TO" ]; then
-    _jd_move_fail exists "$_JD_MOVE_TO" "$folder already has $name - rename one of them and try again"
+    _jd_move_fail exists "$_JD_MOVE_TO" "$name already exists in $folder - rename one of them and try again"
     return 1
   fi
 
@@ -621,7 +621,7 @@ _jd_undo_inner() {
     move) ;;
     '')
       _jd_undo_usage >&2
-      _jd_move_fail no_noun '' "say what to undo: 'jd undo move'"
+      _jd_move_fail no_noun '' "a noun is required: 'jd undo move'"
       return 1
       ;;
     *)
@@ -633,7 +633,7 @@ _jd_undo_inner() {
 
   if [ -n "$path" ]; then
     path=$(_jd_move_abs "$path") || {
-      _jd_move_fail no_source "$_JD_MOVE_W2" "nothing at $_JD_MOVE_W2"
+      _jd_move_fail no_source "$_JD_MOVE_W2" "$_JD_MOVE_W2 does not exist"
       return 1
     }
   fi
@@ -648,9 +648,9 @@ _jd_undo_inner() {
   fi
   if [ -z "$entry" ]; then
     if [ -n "$path" ]; then
-      _jd_move_fail nothing_to_undo "$path" "the journal has no move to $path that is not undone"
+      _jd_move_fail nothing_to_undo "$path" "the journal contains no move to $path that is not undone"
     else
-      _jd_move_fail nothing_to_undo "$_JD_MOVE_JOURNAL" "the journal has no move in $_JD_MOVE_SYS that is not undone"
+      _jd_move_fail nothing_to_undo "$_JD_MOVE_JOURNAL" "the journal contains no move in $_JD_MOVE_SYS that is not undone"
     fi
     return 1
   fi
@@ -674,7 +674,7 @@ _jd_undo_inner() {
   fi
   from_dir=$(dirname -- "$_JD_MOVE_TO")
   [ -d "$from_dir" ] || {
-    _jd_move_fail source_exists "$from_dir" "the folder $name came from is gone: $from_dir"
+    _jd_move_fail source_exists "$from_dir" "the original folder of $name does not exist: $from_dir"
     return 1
   }
 

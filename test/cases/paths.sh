@@ -425,7 +425,7 @@ _jd_t_contains 'jd help: names paths' '<system> paths' "$JD_T_OUT"
 _jd_t_run "$JD_T_BIN" paths cache
 _jd_t_status 'jd paths with a word it does not recognize: an error' 1
 _jd_t_contains 'jd paths with a word it does not recognize: prints an error' \
-  "'cache' is not a path jd has" "$JD_T_ERR"
+  "'cache' is not a path name" "$JD_T_ERR"
 _jd_t_eq 'jd paths with a word it does not recognize: nothing on stdout' '' "$JD_T_OUT"
 
 _jd_t_run "$JD_T_BIN" paths cache --json

@@ -103,14 +103,14 @@ The tool is a program, `~/.local/share/johnnydecimal/cli/bin/jd`. Nothing has to
 - A move prints one absolute path on stdout and exits 0, so a command substitution can use it: `cd "$(~/.local/share/johnnydecimal/cli/bin/jd 11.11)"`.
 - jd prints match lists, reports, and errors on stderr.
 - `--system` is read as the first word and nowhere else, so it never collides with a title or with a flag of `jd new`.
-- `jd new` takes `--json`, which prints one JSON object on stdout. Refer to [For agents](#for-agents).
+- `jd new` accepts `--json`, which prints one JSON object on stdout. Refer to [For agents](#for-agents).
 
   ```sh
   ~/.local/share/johnnydecimal/cli/bin/jd new id 21 A title --json
   ```
 
-- `jd move` and `jd undo move` take `--json` too. Refer to [`jd move`](#jd-move).
-- `jd upgrade --dry-run` takes `--json` too. Refer to [`jd upgrade`](#jd-upgrade).
+- `jd move` and `jd undo move` accept `--json` too. Refer to [`jd move`](#jd-move).
+- `jd upgrade --dry-run` accepts `--json` too. Refer to [`jd upgrade`](#jd-upgrade).
 - `jd paths` prints the path of the configuration file, the path of the journal, and the folder that contains the program. `jd paths --json` prints one JSON object. A script or an agent that requires one of these paths must read the path from `jd paths`. Refer to [Where jd stores its files](#where-jd-stores-its-files).
 - The `source` line in [Installation](#installation) also adds `bin` to `$PATH`, so a program started from your shell can run `jd` by name.
 - If `~/.local/bin` is on your `$PATH`, you can create a link to the program there. The program follows the link to find its other files:
@@ -199,7 +199,7 @@ install  /Users/you/.local/share/johnnydecimal/cli
 
 All the tools read one configuration file. Refer to [Where jd stores its files](#where-jd-stores-its-files) for its path.
 
-The program reads the configuration each time it runs, so a system that has moved takes effect at once.
+The program reads the configuration each time it runs, so a change to the file takes effect the next time you run jd.
 
 Two things are read at shell start, and require a new shell: the list of per-system commands, because a shell cannot be given a new command name later, and the prompt path.
 
@@ -208,7 +208,7 @@ Refer to [johnnydecimal.com/documentation/configuration](https://johnnydecimal.c
 jd reads version 2 of the configuration file. The first command that reads a version 1 file changes the file to version 2, and keeps the old file next to it as `config.json.v1`. In version 2:
 
 - A system's `jdex` is an object. `app` is the app that contains the JDex, and `path` is its folder, if it is on disk.
-- `workPackages.notes` is gone. The note app is `jdex.app`.
+- `workPackages.notes` is removed. The note app is `jdex.app`.
 - `workPackages.tasks.adapter` is `workPackages.tasks.app`.
 
 ```json
@@ -371,7 +371,7 @@ Every move is one line in the journal, `~/.local/state/johnnydecimal/journal.jso
 
 ## `jd upgrade`
 
-`jd upgrade --dry-run` lists the changes that an install of the Life Admin System or the Small Business System needs to reach the current release. It is read-only.
+`jd upgrade --dry-run` lists the changes between the installed release of the Life Admin System or the Small Business System, and the current release. It is read-only.
 
 ```sh
 jd login                  # store your API key
@@ -379,7 +379,7 @@ jd upgrade --dry-run      # the list
 jd upgrade --dry-run --json
 ```
 
-- jd reads the history of the system from the Johnny.Decimal API. The history needs Pro and the system. Generate an API key at [accounts.johnnydecimal.com/user/api-keys](https://accounts.johnnydecimal.com/user/api-keys), then run `jd login`. jd writes the key to `api-key`, beside the configuration file, with mode 600. `jd paths key` prints the path.
+- jd reads the history of the system from the Johnny.Decimal API. The history requires Pro and the system. Generate an API key at [accounts.johnnydecimal.com/user/api-keys](https://accounts.johnnydecimal.com/user/api-keys), then run `jd login`. jd writes the key to `api-key`, beside the configuration file, with mode 600. `jd paths key` prints the path.
 - jd reads the installed release from `00.00/VERSION.json`. For an older install, it reads an older version file, or compares the folder names with each release. `--from <release>` names the release.
 - Each item is `todo`, `ask` or `done`. `ask` means that you decide: for example, the folder contains files, or you renamed it.
 - jd matches each folder and JDex note on its number, never on its full name.

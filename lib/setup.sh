@@ -94,7 +94,7 @@ _jd_setup() {
     -h|--help|help) _jd_setup_usage; return 0 ;;
   esac
   [ $# -eq 0 ] || {
-    _jd_nav_err "'jd agent-setup' takes nothing after it - see 'jd agent-setup --help'"
+    _jd_nav_err "'jd agent-setup' accepts no arguments - see 'jd agent-setup --help'"
     return 1
   }
   # The prompt names the place the config belongs, which is where a new

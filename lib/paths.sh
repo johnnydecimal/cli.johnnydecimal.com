@@ -393,14 +393,14 @@ _jd_paths() {
         ;;
       *)
         _jd_paths_fail "$json" unknown_path \
-          "'$w' is not a path jd has - see 'jd paths --help'"
+          "'$w' is not a path name - see 'jd paths --help'"
         return 1
         ;;
     esac
   done
   if [ -n "$name" ] && [ "$json" -eq 1 ]; then
     _jd_paths_fail "$json" unexpected_word \
-      "'jd paths $name' prints one path, so it takes no --json"
+      "'jd paths $name' prints one path, so it does not accept --json"
     return 1
   fi
 

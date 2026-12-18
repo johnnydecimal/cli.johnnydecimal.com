@@ -210,7 +210,7 @@ def findRelease($m; $s):
           | ($tied | map(names(.)) | unique | length == 1) as $same
           | if ($top | length) == 1 or $same then
               {release: $top[0], source: (if $pick.source == "the folder names" then $pick.source else "\($pick.source) and the folder names" end)}
-            else {error: "ambiguous_release", message: "the install fits more than one release: \($top | join(", ")). Name one with --from", candidates: $top} end
+            else {error: "ambiguous_release", message: "the install matches more than one release: \($top | join(", ")). Specify one with --from", candidates: $top} end
         end
     end;
 

@@ -274,7 +274,7 @@ _jd_update() {
   case ${1-} in
     -h | --help | help) _jd_update_usage; return 0 ;;
     '') ;;
-    *) _jd_nav_err "'jd update' takes nothing after it"; return 1 ;;
+    *) _jd_nav_err "'jd update' accepts no arguments"; return 1 ;;
   esac
   _jd_update_run "$_JD_CLI_DIR"
 }

@@ -100,8 +100,8 @@ _jd_t_contains 'help: names pbcopy' 'pbcopy' "$JD_T_OUT"
 
 _jd_t_run jd agent-setup now
 _jd_t_status 'extra word: is an error' 1
-_jd_t_contains 'extra word: prints that agent-setup takes nothing' \
-  "'jd agent-setup' takes nothing after it" "$JD_T_ERR"
+_jd_t_contains 'extra word: prints that agent-setup accepts no arguments' \
+  "'jd agent-setup' accepts no arguments" "$JD_T_ERR"
 _jd_t_eq 'extra word: nothing on stdout' '' "$JD_T_OUT"
 
 _jd_t_run jd help

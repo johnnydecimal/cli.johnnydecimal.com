@@ -213,7 +213,7 @@ _jd_t_status 'bin: update --help exit status' 0
 _jd_t_contains 'bin: update --help says no telemetry is sent' 'No telemetry is sent.' "$JD_T_OUT"
 _jd_t_run "$JD_T_BIN" update now
 _jd_t_status 'bin: update with a word after it exit status' 1
-_jd_t_eq 'bin: update with a word after it' "jd: 'jd update' takes nothing after it" "$JD_T_ERR"
+_jd_t_eq 'bin: update with a word after it' "jd: 'jd update' accepts no arguments" "$JD_T_ERR"
 _jd_t_run "$JD_T_BIN" --help
 _jd_t_contains 'bin: help lists update' '<system> update' "$JD_T_OUT"
 rm -f "$_jd_t_cache"

@@ -116,9 +116,9 @@ usage: <system> [jdex] [target]
   <system> beta on|off  turn beta features on or off. 'jd beta' prints
                         which
   <system> upgrade --dry-run
-                        list what this install of the LAS or the SBS
-                        needs to reach the current release. 'jd upgrade
-                        --help' prints more
+                        list the changes between the installed release
+                        of the LAS or the SBS, and the current release.
+                        'jd upgrade --help' prints more
   <system> login        store the API key that 'jd upgrade' uses
   <system> paths        print where jd stores its config and its journal,
                         and where jd itself is. 'jd paths --help' prints

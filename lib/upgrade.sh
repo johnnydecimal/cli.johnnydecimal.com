@@ -31,14 +31,14 @@ _jd_upgrade_usage() {
   cat <<'EOF'
 usage: <system> upgrade --dry-run [--json] [--from <release>]
 
-  jd upgrade --dry-run    list what this install of the Life Admin
-                          System or the Small Business System needs to
-                          reach the current release
+  jd upgrade --dry-run    list the changes between the installed release
+                          of the Life Admin System or the Small Business
+                          System, and the current release
 
 jd reads the release from 00.00/VERSION.json, or from an older version
 file, or from the folder names. It reads the history of the system
 from the Johnny.Decimal API, with the key that 'jd login' writes. The
-history needs Pro and the system.
+history requires Pro and the system.
 
 Each item is a change from a release after yours. Its state is one of:
 
@@ -69,7 +69,7 @@ usage: <system> login
   jd login            read an API key, and write it to the file that
                       'jd paths key' prints
 
-At a terminal, jd asks for the key and does not echo it. From a script,
+At a terminal, jd prompts for the key and does not echo it. From a script,
 jd reads one line on stdin. The file has mode 600. To remove the key,
 delete the file.
 

@@ -689,11 +689,11 @@ _jd_new_inner() {
     wp) _JD_NEW_NOUN_NAME='work package' ;;
     '')
       _jd_new_usage >&2
-      _jd_new_fail no_noun '' "name what to create: 'jd new id' or 'jd new wp'"
+      _jd_new_fail no_noun '' "a noun is required: 'jd new id' or 'jd new wp'"
       return 1
       ;;
     *)
-      _jd_new_fail unknown_noun '' "cannot create '$_JD_NEW_NOUN' - name what to create: 'jd new id' or 'jd new wp'"
+      _jd_new_fail unknown_noun '' "cannot create '$_JD_NEW_NOUN' - a noun is required: 'jd new id' or 'jd new wp'"
       return 1
       ;;
   esac
@@ -842,7 +842,7 @@ _jd_new_id_plus() {
   esac
   if [ -n "$m" ]; then
     m=$(printf '%s' "$m" | head -1)
-    _jd_new_fail folder_exists "$m" "$_JD_NEW_NAME is not in the JDex, but the filesystem has it: $m"
+    _jd_new_fail folder_exists "$m" "$_JD_NEW_NAME is not in the JDex, but its folder already exists: $m"
     return 1
   fi
   _JD_NEW_DIR="$_JD_NEW_DIR/+ $_JD_NEW_TITLE"
@@ -882,7 +882,7 @@ _jd_new_id_number() {
   dir=$(_jd_nav_find "$fcat" 1 a -name "$_JD_NEW_ID" -o -name "$_JD_NEW_ID *")
   if [ -n "$dir" ]; then
     dir=$(printf '%s' "$dir" | head -1)
-    _jd_new_fail folder_exists "$dir" "$_JD_NEW_ID is not in the JDex, but the filesystem has it: $dir"
+    _jd_new_fail folder_exists "$dir" "$_JD_NEW_ID is not in the JDex, but its folder already exists: $dir"
     return 1
   fi
 
@@ -1262,7 +1262,7 @@ _jd_new_wp() {
   # read.
   if [ "$_JD_NEW_REFRESH" -eq 1 ]; then
     [ -z "$_JD_NEW_ID" ] || {
-      _jd_new_fail unknown_option '' "--refresh creates no work package, so it takes no ID"
+      _jd_new_fail unknown_option '' "--refresh creates no work package, so it accepts no ID"
       return 1
     }
     _jd_new_adapter tasks "$tasks_ad" || return 1
@@ -1287,7 +1287,7 @@ _jd_new_wp() {
   dir=$(_jd_nav_find "$fw" 1 a -iname "$_JD_NEW_NUM" -o -iname "$_JD_NEW_NUM *" -o -iname "$_JD_NEW_NUM~*")
   if [ -n "$dir" ]; then
     dir=$(printf '%s' "$dir" | head -1)
-    _jd_new_fail folder_exists "$dir" "$_JD_NEW_NUM is not in the JDex, but the filesystem has it: $dir"
+    _jd_new_fail folder_exists "$dir" "$_JD_NEW_NUM is not in the JDex, but its folder already exists: $dir"
     return 1
   fi
 
@@ -1413,7 +1413,7 @@ EOF
   if [ "$tasks_ad" != none ]; then
     jd_tasks_link "$_JD_NEW_TASKS_URL" || {
       _jd_new_warn tasks_link_failed
-      _jd_nav_err "the work package was created, but the task app did not accept the links"
+      _jd_nav_err "the work package was created, but jd could not add the links to the task app"
     }
   fi
 

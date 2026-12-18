@@ -114,7 +114,7 @@ _jd_beta() {
     *) _jd_nav_err "'$word' is not a beta command - see 'jd beta --help'"; return 1 ;;
   esac
   if [ $# -gt 1 ]; then
-    _jd_nav_err "'jd beta $word' takes nothing after it"
+    _jd_nav_err "'jd beta $word' accepts no arguments"
     return 1
   fi
   command -v jq >/dev/null 2>&1 || { _jd_nav_err "jq is not installed"; return 1; }
