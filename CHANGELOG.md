@@ -7,6 +7,22 @@ every tool in it, because you update by pulling the whole repo.
 
 Run `jd version` to see which version you have.
 
+## 5.6.0 – 2026-12-19
+
+> AI generated. Reviewed by Johnny.
+
+This release adds two things to `jd new id`: extensions, such as `14.22+ Baserow`, and the option `--no-folder`.
+
+### Features
+
+- `jd new id 14.22+ Baserow` creates the JDex note `14.22+ Baserow`, and the folder `+ Baserow` in the folder for 14.22. `jd new id 14.22+Baserow` is the same command. 14.22 must be in the JDex. The name cannot contain `+`.
+- The note is created from `ID template.md`. `{{ID}}` is `14.22+`, `{{TITLE}}` is `Baserow`, and `{{NAME}}` is `14.22+ Baserow`.
+- `jd new id --no-folder` creates the note and no folder. `jd 14.22` or `jd 14.22+ baserow` creates the folder later, from the JDex.
+
+### Changes
+
+- The wording of some errors and help text is more exact.
+
 ## 5.5.0 – 2026-11-30
 
 > AI generated. Reviewed by Johnny.
