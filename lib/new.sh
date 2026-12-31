@@ -46,12 +46,6 @@
 _JD_NEW_ID_TPL='ID template.md'
 _JD_NEW_WP_TPL='Work package template'
 
-# The names of the folders that 'jd new wp' creates when they are
-# missing.
-_JD_NEW_WP_AREA='W0000-9999 Work packages'
-_JD_NEW_WP_W3='W0003~00.03 Template'
-_JD_NEW_WP_W9='W0009~00.09 Archive'
-
 _jd_new_usage() {
   cat <<'EOF'
 usage: <system> new <noun> ...
@@ -746,7 +740,7 @@ _jd_new_used_ids() {
       _jd_bear_titles "$2"
     else
       _jd_nav_find "$2" 1 a -name "$1.[0-9][0-9]*"
-      _jd_nav_find "$2" 1 d -name "$1.09" -o -name "$1.09 *" |
+      _jd_nav_taken "$2" 1 d "$1.09" |
       while IFS= read -r a; do
         _jd_nav_find "$a" 1 a -name "$1.[0-9][0-9]*"
       done
@@ -783,7 +777,7 @@ _jd_new_write_bear() {
 _jd_new_id_template() {
   local c=$1 m
   for m in "$c.03" "${c%?}0.03" 00.03; do
-    _jd_new_one "$(_jd_nav_find "$_JD_NEW_ROOT" 3 d -name "$m" -o -name "$m *")" "$m" || return 1
+    _jd_new_one "$(_jd_nav_find "$_JD_NEW_ROOT" 3 d -name "$m" -o -name "$m$_JD_SEP*")" "$m" || return 1
     if [ -n "$_JD_NEW_ONE" ] && [ -f "$_JD_NEW_ONE/$_JD_NEW_ID_TPL" ]; then
       _JD_NEW_TEMPLATE="$_JD_NEW_ONE/$_JD_NEW_ID_TPL"
       return 0
@@ -798,7 +792,7 @@ _jd_new_id_template() {
 # folder, which is the one that 'jd 21.34+ name' finds or creates.
 # $_JD_NEW_MAKE_ID is 1 if the ID has no folder yet. Creates nothing.
 _jd_new_id_plus() {
-  local id=$1 fcat=$2 jm m
+  local id=$1 fcat=$2 jm m other
   _JD_NEW_MAKE_ID=0
   _JD_NEW_ID="$id+"
   _jd_new_title || return 1
@@ -824,6 +818,11 @@ _jd_new_id_plus() {
     0)
       if [ "$(printf '%s' "$jm" | grep -c '^')" -ne 1 ]; then
         _jd_new_fail no_id_root "$fcat" "$id has no folder, and more than one entry in the JDex"
+        return 1
+      fi
+      other=$(_jd_nav_taken "$fcat" 1 d "$id" | head -n 1)
+      if [ -n "$other" ] && [ "$_JD_NEW_USE_FOLDER" -eq 1 ]; then
+        _jd_new_fail folder_exists "$other" "$id already has a folder, but its name does not have the separator '$_JD_SEP': $other"
         return 1
       fi
       _JD_NEW_MAKE_ID=1
@@ -878,8 +877,9 @@ _jd_new_id_number() {
 
   # The ID is not in the JDex, but the filesystem may still have a folder
   # with its number. jd does not create a second one. The name must be
-  # the ID alone or the ID and a space: '21.53+ Extension' is not 21.53.
-  dir=$(_jd_nav_find "$fcat" 1 a -name "$_JD_NEW_ID" -o -name "$_JD_NEW_ID *")
+  # the ID alone or the ID and a separator: '21.53+ Extension' is not
+  # 21.53.
+  dir=$(_jd_nav_taken "$fcat" 1 a "$_JD_NEW_ID")
   if [ -n "$dir" ]; then
     dir=$(printf '%s' "$dir" | head -1)
     _jd_new_fail folder_exists "$dir" "$_JD_NEW_ID is not in the JDex, but its folder already exists: $dir"
@@ -887,7 +887,7 @@ _jd_new_id_number() {
   fi
 
   _jd_new_title || return 1
-  _JD_NEW_NAME="$_JD_NEW_ID $_JD_NEW_TITLE"
+  _JD_NEW_NAME="$_JD_NEW_ID$_JD_SEP$_JD_NEW_TITLE"
   _JD_NEW_DIR="$fcat/$_JD_NEW_NAME"
 }
 
@@ -922,7 +922,7 @@ _jd_new_id() {
   esac
 
   # The category, in both trees, found by the start of its name.
-  fcat=$(_jd_nav_find "$_JD_NEW_ROOT" 2 d -name "$c" -o -name "$c *")
+  fcat=$(_jd_nav_find "$_JD_NEW_ROOT" 2 d -name "$c" -o -name "$c$_JD_SEP*")
   if [ "$_JD_JDEX_KIND" = bear ]; then
     # Bear: the category is a tag.
     jcat=$(_jd_jdex_find category "$c" | cut -f1)
@@ -939,7 +939,7 @@ _jd_new_id() {
     jcat=$_JD_NEW_JDEX
   else
     # A nested JDex. It can also have a note in its root.
-    jcat=$(_jd_nav_find "$_JD_NEW_JDEX" 2 d -name "$c" -o -name "$c *")
+    jcat=$(_jd_nav_find "$_JD_NEW_JDEX" 2 d -name "$c" -o -name "$c$_JD_SEP*")
   fi
   if [ "$(printf '%s' "$jcat" | grep -c '^')" -ne 1 ]; then
     _jd_new_fail no_category_jdex "$_JD_NEW_JDEX" "the JDex has no one folder for category $c: $_JD_NEW_JDEX"
@@ -1022,6 +1022,14 @@ _jd_new_id() {
 
 # -------------------------------------------------------------------- wp
 
+# What has the W number $3 directly in folder $1, and also its
+# extensions, such as 'W0301~21.35+ Name'. $2 is the type, as
+# _jd_nav_find. A new work package must not get the number of either.
+_jd_new_wp_taken() {
+  _jd_nav_taken "$1" 1 "$2" "$3"
+  _jd_nav_find "$1" 1 "$2" -iname "$3$_JD_WP_EXT"
+}
+
 # The highest W number in the JDex, plus one, and never lower than
 # W0011: W0000 to W0010 are reserved. $1 the JDex work package area: a
 # folder, or a tag in Bear.
@@ -1038,7 +1046,7 @@ _jd_new_next_number() {
         _jd_bear_titles "$1" wp
       else
         _jd_nav_find "$1" 1 a -iname 'w[0-9][0-9][0-9][0-9]*'
-        _jd_nav_find "$1" 1 d -iname 'W0009' -o -iname 'W0009 *' -o -iname 'W0009~*' |
+        _jd_new_wp_taken "$1" d W0009 |
         while IFS= read -r a; do
           _jd_nav_find "$a" 1 a -iname 'w[0-9][0-9][0-9][0-9]*'
         done
@@ -1109,7 +1117,7 @@ _jd_new_wp_missing() {
 #   no W0003 in the area               W0003, with jd's own template
 #                                      note in it
 #
-# The names have no emoji, and are the ones at the top of this file.
+# The names have no emoji, and are set in _jd_new_wp.
 # $_JD_NEW_WP_NOTE_TO is the path the template note is copied to, or
 # empty.
 _jd_new_wp_make() {
@@ -1152,8 +1160,8 @@ _jd_new_parent_note() {
     return 0
   fi
   [ "$_JD_JDEX_KIND" = flat ] && depth=1
-  m=$(_jd_nav_find "$_JD_NEW_JDEX" "$depth" a -name "$_JD_NEW_ID.md" -o -name "$_JD_NEW_ID *.md" \
-    -o \( -type d \( -name "$_JD_NEW_ID" -o -name "$_JD_NEW_ID *" \) \))
+  m=$(_jd_nav_find "$_JD_NEW_JDEX" "$depth" a -name "$_JD_NEW_ID.md" -o -name "$_JD_NEW_ID$_JD_SEP*.md" \
+    -o \( -type d \( -name "$_JD_NEW_ID" -o -name "$_JD_NEW_ID$_JD_SEP*" \) \))
   [ "$(printf '%s' "$m" | grep -c '^')" -eq 1 ] || return 0
   n=$(basename -- "$m")
   if [ -d "$m" ]; then
@@ -1166,6 +1174,11 @@ _jd_new_parent_note() {
 
 _jd_new_wp() {
   local jw fw w3 new_w3 notes_ad tasks_ad note_path dir ep d
+
+  # The names of the folders that jd creates when they are missing.
+  _JD_NEW_WP_AREA="W0000-9999${_JD_SEP}Work packages"
+  _JD_NEW_WP_W3="W0003~00.03${_JD_SEP}Template"
+  _JD_NEW_WP_W9="W0009~00.09${_JD_SEP}Archive"
 
   # Both work package areas, found by the start of the number, the same
   # way nav.sh finds them. A missing one is created later, with the
@@ -1236,9 +1249,14 @@ _jd_new_wp() {
     _jd_new_wp_missing "$w3"
     _jd_new_wp_missing "$fw/$_JD_NEW_WP_W9"
   else
-    _jd_new_one "$(_jd_nav_find "$fw" 1 d -iname 'W0003' -o -iname 'W0003 *' -o -iname 'W0003~*')" W0003 || return 1
+    _jd_new_one "$(_jd_nav_find_wp "$fw" 1 d W0003)" W0003 || return 1
     w3=$_JD_NEW_ONE
     if [ -z "$w3" ]; then
+      d=$(_jd_nav_taken "$fw" 1 d W0003 | head -n 1)
+      if [ -n "$d" ]; then
+        _jd_new_fail folder_exists "$d" "W0003 already has a folder, but its name does not have the separator '$_JD_SEP': $d"
+        return 1
+      fi
       w3="$fw/$_JD_NEW_WP_W3"
       new_w3=1
       _jd_new_wp_missing "$w3"
@@ -1282,16 +1300,16 @@ _jd_new_wp() {
   _JD_NEW_NUM=$(_jd_new_next_number "$jw") || return 1
 
   # The number is not in the JDex, but the filesystem may still have a
-  # folder with it. jd does not create a second one. 'W0301+ Extension'
-  # is not W0301.
-  dir=$(_jd_nav_find "$fw" 1 a -iname "$_JD_NEW_NUM" -o -iname "$_JD_NEW_NUM *" -o -iname "$_JD_NEW_NUM~*")
+  # folder with it. jd does not create a second one. 'W0301~21.35+
+  # Extension' also has the number, but 'W0301+ Extension' does not.
+  dir=$(_jd_new_wp_taken "$fw" a "$_JD_NEW_NUM")
   if [ -n "$dir" ]; then
     dir=$(printf '%s' "$dir" | head -1)
     _jd_new_fail folder_exists "$dir" "$_JD_NEW_NUM is not in the JDex, but its folder already exists: $dir"
     return 1
   fi
 
-  _JD_NEW_NAME="$_JD_NEW_NUM~$_JD_NEW_ID $_JD_NEW_TITLE"
+  _JD_NEW_NAME="$_JD_NEW_NUM~$_JD_NEW_ID$_JD_SEP$_JD_NEW_TITLE"
   note_path="$jw/$_JD_NEW_NAME.md"
   [ "$_JD_JDEX_KIND" = bear ] && note_path=''
   _JD_NEW_NOTE_PATH=$note_path

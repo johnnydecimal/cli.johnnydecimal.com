@@ -218,6 +218,22 @@ jd reads version 2 of the configuration file. The first command that reads a ver
 "jdex": { "path": "/Users/you/Documents/P76 JDex" }
 ```
 
+### The separator
+
+`separator` is the character between a number and its title. It is a field of a system. The default is a space. Set it for a system with names such as `30-39-dev/31-code/31.11-repos`:
+
+```json
+{ "sys": "D25", "title": "My system", "root": "/Users/you/d25", "separator": "-" }
+```
+
+- The value is `" "`, `"-"` or `"_"`. Any other value is an error.
+- It applies to the filesystem and to the JDex, because jd names a folder from its JDex note. The two must use the same one.
+- jd finds an area, a category, an ID or a work package by its number only if the name has this separator. `W0012~…` is found whatever follows the ID, except `+` or `)`, which make it an extension. A word search also finds an ID with another one.
+- `jd new` uses it between the number and the title: `31.12-A title`, `W0011~31.12-A title`. jd does not change the title.
+- jd does not create a second folder for a number. If there is a folder with that number and another separator, jd exits with an error that names the folder.
+- An extension keeps its space: `31.12+ Name`. So does a system's own tag in Bear: `#P76 Personal#`.
+- `jd upgrade` does not support `"-"`.
+
 ## The JDex
 
 jd reads a JDex in one of three layouts.

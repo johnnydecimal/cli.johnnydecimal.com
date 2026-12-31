@@ -189,14 +189,15 @@ _jd_move_journal_append() {
 # subshell, where the error code would be lost. Returns 1 when there is
 # no one folder.
 _jd_move_folder() {
-  local root=$1 jdex=$2 id=$3 m n
+  local root=$1 jdex=$2 id=$3 m n depth=3
   _JD_MOVE_FOLDER=''
   case $id in
     [0-9][0-9].[0-9][0-9])
-      m=$(_jd_nav_find "$root" 3 d -name "$id" -o -name "$id *")
+      m=$(_jd_nav_find "$root" 3 d -name "$id" -o -name "$id$_JD_SEP*")
       ;;
     [Ww][0-9][0-9][0-9][0-9])
-      m=$(_jd_nav_find "$root" 2 d -iname "$id" -o -iname "$id *" -o -iname "$id~*")
+      depth=2
+      m=$(_jd_nav_find_wp "$root" 2 d "$id")
       ;;
     *)
       _jd_move_fail not_an_id '' "'$id' is not an ID or a W number - an ID is required, like 21.34 or W0189"
@@ -204,6 +205,11 @@ _jd_move_folder() {
       ;;
   esac
   if [ -z "$m" ]; then
+    m=$(_jd_nav_taken "$root" "$depth" d "$id" | head -n 1)
+    if [ -n "$m" ]; then
+      _jd_move_fail folder_exists "$m" "$id already has a folder, but its name does not have the separator '$_JD_SEP': $m"
+      return 1
+    fi
     m=$(_jd_nav_make_id "$root" "$jdex" "$id")
     case $? in
       1) _jd_move_fail no_match '' "no match for $id"; return 1 ;;
@@ -494,10 +500,7 @@ _jd_move_inner() {
   _jd_move_folder "$_JD_MOVE_ROOT" "$_JD_MOVE_JDEX" "$id" || return 1
   folder=$_JD_MOVE_FOLDER
   _JD_MOVE_ID=$(basename -- "$folder")
-  _JD_MOVE_ID=${_JD_MOVE_ID%% *}
-  case $_JD_MOVE_ID in
-    *~*) _JD_MOVE_ID=${_JD_MOVE_ID%%~*} ;;
-  esac
+  _JD_MOVE_ID=${_JD_MOVE_ID%%[ _~-]*}
 
   # A folder cannot go inside itself. The check is on the ID's folder,
   # so it covers a subfolder too.

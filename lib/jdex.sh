@@ -72,13 +72,17 @@ _jd_jdex_folder_note() { [ -f "$1/${1##*/}.md" ]; }
 
 # Is the JDex folder $1 flat? A flat JDex has no area folders, and its
 # notes are in its root. An ID there can be a note, or a folder that
-# contains its own note.
+# contains its own note. In a system with a separator, an area folder
+# counts with any of them, so that jd does not write notes to the root of
+# a nested JDex. A date, '10-11-2024' or '10-11-24', is not an area.
 _jd_jdex_is_flat() {
-  local d
-  [ -z "$(_jd_nav_find "$1" 1 d -name '[0-9][0-9]-[0-9][0-9]' -o -name '[0-9][0-9]-[0-9][0-9] *')" ] ||
+  local d any='[ _-]'
+  [ "$_JD_SEP" = ' ' ] && any=' '
+  [ -z "$(_jd_nav_find "$1" 1 d \( -name '[0-9][0-9]-[0-9][0-9]' -o -name "[0-9][0-9]-[0-9][0-9]$any*" \) \
+    ! -name '[0-9][0-9]-[0-9][0-9]-[0-9][0-9]*')" ] ||
     return 1
   [ -n "$(_jd_nav_find "$1" 1 a -name '[0-9][0-9].[0-9][0-9]*.md')" ] && return 0
-  _jd_nav_find "$1" 1 d -name '[0-9][0-9].[0-9][0-9]' -o -name '[0-9][0-9].[0-9][0-9] *' |
+  _jd_nav_find "$1" 1 d -name '[0-9][0-9].[0-9][0-9]' -o -name "[0-9][0-9].[0-9][0-9]$_JD_SEP*" |
     while IFS= read -r d; do
       _jd_jdex_folder_note "$d" && { printf 'y'; break; }
     done | grep -q y
@@ -109,7 +113,7 @@ _jd_jdex_words() {
 _jd_jdex_wp_words() {
   local dir=$1 depth=$2 t
   local -a tests
-  tests=(-iname 'w[0-9][0-9][0-9][0-9][ ~]*')
+  tests=(-iname "w[0-9][0-9][0-9][0-9][$_JD_SEP~]*")
   shift 2
   for t in "$@"; do tests=("${tests[@]}" -iname "*$t*"); done
   _jd_nav_find "$dir" "$depth" a "${tests[@]}"
@@ -128,19 +132,19 @@ _jd_jdex_find_nested() {
   local t=$_JD_JDEX_PATH what=$1 c
   shift
   case $what in
-    area) _jd_nav_find "$t" 1 d -name "$1" -o -name "$1 *" ;;
-    category) _jd_nav_find "$t" 2 d -name "$1" -o -name "$1 *" ;;
-    id) _jd_nav_find "$t" 3 a -name "$1" -o -name "$1 *" -o -name "$1.md" ;;
-    wp) _jd_nav_find "$t" 2 a -iname "$1" -o -iname "$1 *" -o -iname "$1~*" -o -iname "$1.md" ;;
+    area) _jd_nav_find "$t" 1 d -name "$1" -o -name "$1$_JD_SEP*" ;;
+    category) _jd_nav_find "$t" 2 d -name "$1" -o -name "$1$_JD_SEP*" ;;
+    id) _jd_nav_find "$t" 3 a -name "$1" -o -name "$1$_JD_SEP*" -o -name "$1.md" ;;
+    wp) _jd_nav_find_wp "$t" 2 a "$1" ;;
     plus) _jd_jdex_find_plus "$t" "$1" ;;
     search-area)
-      c=$(_jd_nav_find "$t" 1 d -name "$1" -o -name "$1 *")
+      c=$(_jd_nav_find "$t" 1 d -name "$1" -o -name "$1$_JD_SEP*")
       shift
       [ "$(printf '%s' "$c" | grep -c '^')" -eq 1 ] &&
         _jd_jdex_words "$c" 2 '[0-9][0-9].[0-9][0-9]*' "$@"
       ;;
     search-category)
-      c=$(_jd_nav_find "$t" 2 d -name "$1" -o -name "$1 *")
+      c=$(_jd_nav_find "$t" 2 d -name "$1" -o -name "$1$_JD_SEP*")
       shift
       [ "$(printf '%s' "$c" | grep -c '^')" -eq 1 ] &&
         _jd_jdex_words "$c" 1 '[0-9][0-9].[0-9][0-9]*' "$@"
@@ -166,11 +170,11 @@ _jd_jdex_find_flat() {
     area | category)
       [ -n "$(_jd_nav_find "$t" 1 a -name "$x")" ] && printf '%s\n' "$t"
       ;;
-    id) _jd_nav_find "$t" 1 a -name "$1" -o -name "$1 *" -o -name "$1.md" ;;
+    id) _jd_nav_find "$t" 1 a -name "$1" -o -name "$1$_JD_SEP*" -o -name "$1.md" ;;
     wp)
-      _jd_nav_find "$t" 1 a \( -iname "$1" -o -iname "$1 *" -o -iname "$1~*" -o -iname "$1.md" \) ! -iname 'w0000*'
+      _jd_nav_find_wp "$t" 1 a "$1" ! -iname 'w0000*'
       _jd_nav_find "$t" 1 d -iname 'W0000*' | while IFS= read -r w; do
-        _jd_nav_find "$w" 1 a -iname "$1" -o -iname "$1 *" -o -iname "$1~*" -o -iname "$1.md"
+        _jd_nav_find_wp "$w" 1 a "$1"
       done
       ;;
     plus) _jd_jdex_find_plus "$t" "$1" ;;

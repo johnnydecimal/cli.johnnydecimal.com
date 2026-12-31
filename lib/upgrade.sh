@@ -51,7 +51,7 @@ jd matches each folder and JDex note on its number, never on its full
 name.
 
 This version lists only, and is read-only. Without --dry-run, jd exits
-with an error.
+with an error. A system whose "separator" is "-" is not supported.
 
       --dry-run         print the list
       --json            print one JSON object on stdout.
@@ -189,14 +189,14 @@ _jd_upgrade_scan_jdex_bear() {
 # 'file' is relative to $1.
 _jd_upgrade_marker() {
   local root=$1 d f
-  d=$(_jd_nav_find "$root" 3 d -name '00.00' -o -name '00.00 *' | head -n 1)
+  d=$(_jd_nav_find "$root" 3 d -name '00.00' -o -name "00.00$_JD_SEP*" | head -n 1)
   f=''
   if [ -n "$d" ]; then
     f=$(find "$d" -mindepth 1 -maxdepth 1 -type f -iname 'version.json' 2>/dev/null | head -n 1)
     [ -n "$f" ] || f=$(find "$d" -mindepth 1 -maxdepth 1 -type f -iname 'version.txt' 2>/dev/null | head -n 1)
   fi
   if [ -z "$f" ]; then
-    d=$(_jd_nav_find "$root" 3 d -name '11.02' -o -name '11.02 *' | head -n 1)
+    d=$(_jd_nav_find "$root" 3 d -name '11.02' -o -name "11.02$_JD_SEP*" | head -n 1)
     [ -n "$d" ] && f=$(find "$d" -mindepth 1 -maxdepth 1 -type f -iname 'version.txt' 2>/dev/null | head -n 1)
   fi
   if [ -z "$f" ]; then
@@ -358,7 +358,7 @@ _jd_upgrade_print() {
 # one. It reads the locals of _jd_upgrade: $t, $from and $kind.
 _jd_upgrade_jq() {
   printf '{}\n' >"$t/h0.json"
-  jq -n --arg stage "$1" --arg from "$from" --arg jdexKind "$kind" \
+  jq -n --arg stage "$1" --arg from "$from" --arg jdexKind "$kind" --arg sep "$_JD_SEP" \
     --slurpfile h "${2:-$t/h0.json}" --slurpfile disk "$t/disk.json" \
     --slurpfile jdex "$t/jdex.json" --slurpfile marker "$t/marker.json" \
     --slurpfile checks "$t/checks.json" -f "$_JD_CLI_DIR/lib/upgrade.jq"
@@ -389,6 +389,11 @@ _jd_upgrade() {
     esac
     shift
   done
+  # No release has '-' after the number, so the names would all differ.
+  if [ "$_JD_SEP" = - ]; then
+    _jd_upgrade_fail "$json" separator_unsupported "jd upgrade does not support the separator '-'"
+    return 1
+  fi
   if [ "$dry" -eq 0 ]; then
     _jd_upgrade_fail "$json" not_yet "jd upgrade cannot apply changes yet: run jd upgrade --dry-run"
     return 1

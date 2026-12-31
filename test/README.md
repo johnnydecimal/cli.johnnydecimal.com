@@ -79,6 +79,7 @@ The last block totals every case run and prints `PASS` or `FAIL`.
 | `cases/new.sh` | `jd new wp`, and what every `jd new` shares: the noun and help. |
 | `cases/new-id.sh` | `jd new id`: the next free ID, the ID template search, and extensions. |
 | `cases/prompt.sh` | `_jd_pwd`, the prompt path, in zsh and in bash. |
+| `cases/separator.sh` | `separator` in the config: `-` and `_` between a number and its title, in every command. |
 | `cases/setup.sh` | `jd agent-setup`, the prompt for your agent, and the `no config` error that names it. |
 | `cases/tree.sh` | The match list, when a search finds more than one thing. |
 | `cases/theme.sh` | The whole-prompt theme for zsh, `lib/theme.zsh`. |
@@ -86,6 +87,7 @@ The last block totals every case run and prints `PASS` or `FAIL`.
 | `cases/regressions.sh` | One test for every bug in the changelog. |
 | `cases/update.sh` | The update check, and `jd update`. Uses no network. |
 | `cases/upgrade.sh` | `jd upgrade --dry-run` and `jd login`. Reads a synthetic history, and uses no network. |
+| `cases/wp-extension.sh` | A work package number does not match its extensions, `W0212~21.35+` and `W0212~21.35)`. |
 | `fixtures/upgrade-history.json` | The synthetic history that `cases/upgrade.sh` reads. The real history is for owners only. |
 | `cases/version-usage.sh` | `jd version` and `jd help`. |
 
