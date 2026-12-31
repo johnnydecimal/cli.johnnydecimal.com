@@ -15,6 +15,7 @@
 #                         note, tree }. {} before that
 #   $from     the release that --from names, or ""
 #   $jdexKind nested, flat, bear or none
+#   $sep      the character between a number and its title
 #
 # An entry is { kind, num, name, loc }. kind is area, category, id or
 # note. loc is a path, or 'bear:' and a Bear note ID.
@@ -46,7 +47,7 @@ def squash($s):
     else gsub("[ _]"; "") end;
 
 # A name without its number, ■ and emoji, folded.
-def core($num; $s): .[($num | length):] | explode | map(select(. < 8592)) | implode | squash($s);
+def core($num; $s): .[($num | length):] | ltrimstr($sep) | explode | map(select(. < 8592)) | implode | squash($s);
 def tcore($s): explode | map(select(. < 8592)) | implode | squash($s);
 
 def camel:
@@ -64,7 +65,7 @@ def transform($s):
 # The same rules as buildDisplayName on the site.
 def render($s):
   . as $e
-  | ($e.id + " "
+  | ($e.id + $sep
      + (if $e.kind == "id" and $s.useHeaderSquare and ($e.header // false) then "■ " else "" end)
      + $e.title
      + (if $e.kind != "area" and $s.useEmoji and ($e.emoji // null) != null then " " + $e.emoji else "" end))
@@ -116,7 +117,7 @@ def inferred:
       casing: (if any($disk[0][]; .num as $n | .name[($n | length):] | test("[A-Z]")) then "preserve"
                elif ($disk[0] | length) > 0 then "lower" else "preserve" end),
       spaceHandling: (if any($disk[0][]; .name | test(" ")) then "preserve"
-                      elif any($disk[0][]; .name | test("_")) then "underscore"
+                      elif any($disk[0][]; .num as $n | .name[($n | length):] | ltrimstr($sep) | test("_")) then "underscore"
                       elif ($disk[0] | length) > 0 then "camelCase" else "preserve" end)
     };
 
@@ -496,7 +497,8 @@ def items:
        # JDex-only notes.
        + (if $jdexKind == "none" then [] else
            ([($inst.notes // [])[].id]) as $n0 | ([($cur.notes // [])[].id]) as $n1
-           | def noteFor($id): [$jnotes[] | select(.name == $id or (.name | startswith($id + " ")))] | first;
+           # An extension, '11.11+OPS1 Ops', has a space whatever $sep is.
+           | def noteFor($id): [$jnotes[] | select(.name == $id or (.name | startswith($id + $sep) or startswith($id + " ")))] | first;
              [ ($inst.notes // [])[] | select(has($n1; .id) | not) | . as $x | noteFor($x.id) as $j
                | {op: "removeNote", id: $x.id, title: $x.title, folder: null, note: $j.loc}
                  + (if $j == null then {state: "done"} else {state: "ask", reason: "removeNote"} end) ]

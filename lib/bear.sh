@@ -67,9 +67,9 @@ _JD_BEAR_INDEX_JQ='
      end) as $top
   | (if $top == "" then "" else $top + "/" end) as $base
   | [$all[] | select(startswith($base)) | {full: ., rel: ltrimstr($base)}] as $mine
-  | [$mine[] | select(.rel | test("^[0-9][0-9]-[0-9][0-9]( [^/]*)?$"))] as $areas
+  | [$mine[] | select(.rel | test("^[0-9][0-9]-[0-9][0-9](\($sep)[^/]*)?$"))] as $areas
   | [$mine[] | select(.rel | test("^[Ww]0000[^/]*$"))] as $wareas
-  | [$mine[] | select(.rel | test("^[0-9][0-9]-[0-9][0-9]( [^/]*)?/[0-9][0-9]( [^/]*)?$"))] as $cats
+  | [$mine[] | select(.rel | test("^[0-9][0-9]-[0-9][0-9](\($sep)[^/]*)?/[0-9][0-9](\($sep)[^/]*)?$"))] as $cats
   | def parent: split("/") | .[:-1] | join("/");
     def under($t): . == $t or startswith($t + "/");
     "B\t\t\t\($base)\t",
@@ -103,7 +103,7 @@ _jd_bear_load() {
     return 1
   }
   _JD_BEAR_INDEX=$(jq -rn --argjson tags "${tags:-[]}" --argjson notes "${notes:-[]}" \
-    --arg sys "$_JD_JDEX_SYS" "$_JD_BEAR_INDEX_JQ" 2>/dev/null) || {
+    --arg sys "$_JD_JDEX_SYS" --arg sep "$_JD_SEP" "$_JD_BEAR_INDEX_JQ" 2>/dev/null) || {
     _jd_nav_err "bearcli printed a tag list or a note list that jd cannot read"
     return 1
   }
@@ -123,10 +123,10 @@ _jd_bear_find() {
     IFS=$us
     printf '%s' "$*"
   )
-  printf '%s\n' "$_JD_BEAR_INDEX" | _JD_BEAR_WORDS=$words awk -F'\t' -v what="$what" -v arg="$arg" -v base="$_JD_BEAR_BASE" '
+  printf '%s\n' "$_JD_BEAR_INDEX" | _JD_BEAR_WORDS=$words awk -F'\t' -v what="$what" -v arg="$arg" -v base="$_JD_BEAR_BASE" -v sep="$_JD_SEP" '
     function rel(t) { return (base != "" && index(t, base) == 1) ? substr(t, length(base) + 1) : t }
     function last(t,   s, n) { n = split(t, s, "/"); return s[n] }
-    function is(seg, num) { return seg == num || index(seg, num " ") == 1 }
+    function is(seg, num) { return seg == num || index(seg, num sep) == 1 }
     function words(title,   i, lt) {
       lt = tolower(title)
       for (i = 1; i <= nw; i++) if (index(lt, tolower(w[i])) == 0) return 0
@@ -134,7 +134,7 @@ _jd_bear_find() {
     }
     function out(group, loc, disp, name) { printf "%s\t%s\t%s\t%s\n", group, disp, loc, name }
     function idlike(t) { return t ~ /^[0-9][0-9]\.[0-9][0-9]/ }
-    function wplike(t) { return t ~ /^[Ww][0-9][0-9][0-9][0-9][ ~]/ }
+    function wplike(t) { return t ~ ("^[Ww][0-9][0-9][0-9][0-9][" sep "~]") }
     BEGIN {
       nw = (ENVIRON["_JD_BEAR_WORDS"] == "") ? 0 : split(ENVIRON["_JD_BEAR_WORDS"], w, "\037")
       la = tolower(arg)
@@ -145,7 +145,7 @@ _jd_bear_find() {
     what == "id" && $5 != "" && is($3, arg) { out(1, "bear:note:" $2, rel($5) "/" $3, $3) }
     what == "wp" && $5 == "" {
       lt = tolower($3)
-      if (lt == la || index(lt, la " ") == 1 || index(lt, la "~") == 1) out(1, "bear:note:" $2, rel($4) "/" $3, $3)
+      if (lt == la || index(lt, la sep) == 1 || index(lt, la "~") == 1) out(1, "bear:note:" $2, rel($4) "/" $3, $3)
     }
     what == "plus" && tolower($3) == la { out(1, "bear:note:" $2, rel($5 != "" ? $5 : $4) "/" $3, $3) }
     what == "search-area" && $5 != "" && is(last($4), arg) && idlike($3) && words($3) { out(1, "bear:note:" $2, rel($5) "/" $3, $3) }

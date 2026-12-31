@@ -79,6 +79,7 @@ The last block totals every case run and prints `PASS` or `FAIL`.
 | `cases/new.sh` | `jd new wp`, and what every `jd new` shares: the noun and help. |
 | `cases/new-id.sh` | `jd new id`: the next free ID, the ID template search, and extensions. |
 | `cases/prompt.sh` | `_jd_pwd`, the prompt path, in zsh and in bash. |
+| `cases/separator.sh` | `separator` in the config: `-` and `_` between a number and its title, in every command. |
 | `cases/setup.sh` | `jd agent-setup`, the prompt for your agent, and the `no config` error that names it. |
 | `cases/tree.sh` | The match list, when a search finds more than one thing. |
 | `cases/theme.sh` | The whole-prompt theme for zsh, `lib/theme.zsh`. |
