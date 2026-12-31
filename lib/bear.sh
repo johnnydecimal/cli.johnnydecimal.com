@@ -135,6 +135,8 @@ _jd_bear_find() {
     function out(group, loc, disp, name) { printf "%s\t%s\t%s\t%s\n", group, disp, loc, name }
     function idlike(t) { return t ~ /^[0-9][0-9]\.[0-9][0-9]/ }
     function wplike(t) { return t ~ ("^[Ww][0-9][0-9][0-9][0-9][" sep "~]") }
+    # An extension: W0011~11.14+ Title, or with a ) in place of the +.
+    function wpext(t) { return t ~ /^[Ww][0-9][0-9][0-9][0-9]~[0-9][0-9]\.[0-9][0-9][+)]/ }
     BEGIN {
       nw = (ENVIRON["_JD_BEAR_WORDS"] == "") ? 0 : split(ENVIRON["_JD_BEAR_WORDS"], w, "\037")
       la = tolower(arg)
@@ -143,7 +145,7 @@ _jd_bear_find() {
     what == "category" && $1 == "C" && is(last($5), arg) { out(1, "bear:tag:" $5, rel($5), last($5)) }
     $1 != "N" { next }
     what == "id" && $5 != "" && is($3, arg) { out(1, "bear:note:" $2, rel($5) "/" $3, $3) }
-    what == "wp" && $5 == "" {
+    what == "wp" && $5 == "" && !wpext($3) {
       lt = tolower($3)
       if (lt == la || index(lt, la sep) == 1 || index(lt, la "~") == 1) out(1, "bear:note:" $2, rel($4) "/" $3, $3)
     }

@@ -81,7 +81,11 @@ cat >"$_jd_t_bear/notes.json" <<'EOF'
   {"id": "N9", "title": "31.11 Pear", "location": "notes",
    "tags": ["#P76 Personal/30-39 Area three/31 Category thirtyone#"]},
   {"id": "N10", "title": "11.11+ Bear plus", "location": "notes",
-   "tags": ["#10-19 Area one/11 Category eleven#"]}
+   "tags": ["#10-19 Area one/11 Category eleven#"]},
+  {"id": "N11", "title": "W0212~21.11+ Bear child", "location": "notes",
+   "tags": ["#W0000-9999 Work packages/active#"]},
+  {"id": "N12", "title": "W0212~21.11) Bear child", "location": "notes",
+   "tags": ["#W0000-9999 Work packages/active#"]}
 ]
 EOF
 
@@ -124,7 +128,7 @@ _jd_t_run jdex 12
 _jd_t_contains 'category: no tag is no match' 'no match for category 12' "$JD_T_ERR"
 
 _jd_t_run jdex W0212
-_jd_t_eq 'wp: opens the note' N6 "$(_jd_t_opened)"
+_jd_t_eq 'wp: opens the note, and not its extensions' N6 "$(_jd_t_opened)"
 _jd_t_run jdex w0212
 _jd_t_eq 'wp: ignores case' N6 "$(_jd_t_opened)"
 

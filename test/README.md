@@ -87,6 +87,7 @@ The last block totals every case run and prints `PASS` or `FAIL`.
 | `cases/regressions.sh` | One test for every bug in the changelog. |
 | `cases/update.sh` | The update check, and `jd update`. Uses no network. |
 | `cases/upgrade.sh` | `jd upgrade --dry-run` and `jd login`. Reads a synthetic history, and uses no network. |
+| `cases/wp-extension.sh` | A work package number does not match its extensions, `W0212~21.35+` and `W0212~21.35)`. |
 | `fixtures/upgrade-history.json` | The synthetic history that `cases/upgrade.sh` reads. The real history is for owners only. |
 | `cases/version-usage.sh` | `jd version` and `jd help`. |
 

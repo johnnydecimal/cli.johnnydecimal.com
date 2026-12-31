@@ -197,7 +197,7 @@ _jd_move_folder() {
       ;;
     [Ww][0-9][0-9][0-9][0-9])
       depth=2
-      m=$(_jd_nav_find "$root" 2 d -iname "$id" -o -iname "$id$_JD_SEP*" -o -iname "$id~*")
+      m=$(_jd_nav_find_wp "$root" 2 d "$id")
       ;;
     *)
       _jd_move_fail not_an_id '' "'$id' is not an ID or a W number - an ID is required, like 21.34 or W0189"

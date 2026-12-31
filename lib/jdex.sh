@@ -135,7 +135,7 @@ _jd_jdex_find_nested() {
     area) _jd_nav_find "$t" 1 d -name "$1" -o -name "$1$_JD_SEP*" ;;
     category) _jd_nav_find "$t" 2 d -name "$1" -o -name "$1$_JD_SEP*" ;;
     id) _jd_nav_find "$t" 3 a -name "$1" -o -name "$1$_JD_SEP*" -o -name "$1.md" ;;
-    wp) _jd_nav_find "$t" 2 a -iname "$1" -o -iname "$1$_JD_SEP*" -o -iname "$1~*" -o -iname "$1.md" ;;
+    wp) _jd_nav_find_wp "$t" 2 a "$1" ;;
     plus) _jd_jdex_find_plus "$t" "$1" ;;
     search-area)
       c=$(_jd_nav_find "$t" 1 d -name "$1" -o -name "$1$_JD_SEP*")
@@ -172,9 +172,9 @@ _jd_jdex_find_flat() {
       ;;
     id) _jd_nav_find "$t" 1 a -name "$1" -o -name "$1$_JD_SEP*" -o -name "$1.md" ;;
     wp)
-      _jd_nav_find "$t" 1 a \( -iname "$1" -o -iname "$1$_JD_SEP*" -o -iname "$1~*" -o -iname "$1.md" \) ! -iname 'w0000*'
+      _jd_nav_find_wp "$t" 1 a "$1" ! -iname 'w0000*'
       _jd_nav_find "$t" 1 d -iname 'W0000*' | while IFS= read -r w; do
-        _jd_nav_find "$w" 1 a -iname "$1" -o -iname "$1$_JD_SEP*" -o -iname "$1~*" -o -iname "$1.md"
+        _jd_nav_find_wp "$w" 1 a "$1"
       done
       ;;
     plus) _jd_jdex_find_plus "$t" "$1" ;;

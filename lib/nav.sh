@@ -174,6 +174,20 @@ _jd_nav_find() {
 # "separator" in the config replaces it. A lookup matches this one only.
 _JD_SEP=' '
 
+# What follows the W number in the name of a work package's extension:
+# 'W0011~11.14+ Title' or 'W0011~11.14) Title'. A find pattern.
+_JD_WP_EXT='~[0-9][0-9].[0-9][0-9][+)]*'
+
+# Find work package $4, and not its extensions. $1 tree, $2 depth and $3
+# type, as _jd_nav_find, then more find tests.
+_jd_nav_find_wp() {
+  local tree=$1 depth=$2 type=$3 id=$4
+  shift 4
+  _jd_nav_find "$tree" "$depth" "$type" \
+    \( -iname "$id" -o -iname "$id$_JD_SEP*" -o -iname "$id~*" -o -iname "$id.md" \) \
+    ! -iname "$id$_JD_WP_EXT" "$@"
+}
+
 # Read the separator of system $1, the sys id or '#N', from config $2,
 # into $_JD_SEP. The value becomes part of a find pattern and of a
 # regular expression, so only these three are supported.
@@ -201,11 +215,12 @@ _jd_nav_sep_load() {
 # folder counts with any of the separators, and a file only with the
 # system's own: '11.11-export.csv' is not an ID in a system that has a
 # space. With type a, a broken symlink counts as a folder. An extension,
-# '11.11+ Name', does not count.
+# '11.11+ Name' or 'W0011~11.14+ Name', does not count.
 _jd_nav_taken() {
   local wp=$4
   case $4 in [Ww]*) wp="$4~*" ;; esac
-  _jd_nav_find "$1" "$2" "$3" -iname "$4" -o -iname "$4$_JD_SEP*" -o -iname "$wp" \
+  _jd_nav_find "$1" "$2" "$3" -iname "$4" -o -iname "$4$_JD_SEP*" \
+    -o -iname "$wp" ! -iname "$4$_JD_WP_EXT" \
     -o \( \( -type d -o -type l \) -iname "${4}[ _-]*" \)
 }
 
@@ -346,7 +361,7 @@ _jd_nav_make_id() {
   # it. Report it, and do not create a second folder beside it. With
   # -L, -type l matches only a broken symlink.
   dl=$(find -L "$cm" -mindepth 1 -maxdepth 1 -type l \
-    \( -iname "$id" -o -iname "${id}[ _~-]*" \) 2>/dev/null | sort | head -n 1)
+    \( -iname "$id" -o -iname "${id}[ _~-]*" \) ! -iname "$id$_JD_WP_EXT" 2>/dev/null | sort | head -n 1)
   if [ -n "$dl" ]; then
     _jd_nav_err "${dl##*/} is a symlink to $(readlink "$dl"), which does not exist"
     return 2
@@ -377,7 +392,7 @@ _jd_nav_plus_name() {
 # The folders for ID or work package $2 in tree $1.
 _jd_nav_plus_id() {
   case $2 in
-    [Ww]*) _jd_nav_find "$1" 2 d -iname "$2" -o -iname "$2$_JD_SEP*" -o -iname "$2~*" ;;
+    [Ww]*) _jd_nav_find_wp "$1" 2 d "$2" ;;
     *) _jd_nav_find "$1" 3 d -name "$2" -o -name "$2$_JD_SEP*" ;;
   esac
 }
@@ -684,7 +699,7 @@ _jd_nav() {
       id=$1
       shift
       [ $# -eq 0 ] || { _jd_nav_err "unexpected words after '$id'"; return 1; }
-      m=$(_jd_nav_find "$tree" 2 "$type" -iname "$id" -o -iname "$id$_JD_SEP*" -o -iname "$id~*" -o -iname "$id.md")
+      m=$(_jd_nav_find_wp "$tree" 2 "$type" "$id")
       if [ -z "$m" ]; then
         m=$(_jd_nav_make_id "$root" "$jdex" "$id")
         case $? in 2) return 1 ;; esac
