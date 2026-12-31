@@ -170,6 +170,45 @@ _jd_nav_find() {
   fi
 }
 
+# The character between a number and its title: '11.11 Title'. A system's
+# "separator" in the config replaces it. A lookup matches this one only.
+_JD_SEP=' '
+
+# Read the separator of system $1, the sys id or '#N', from config $2,
+# into $_JD_SEP. The value becomes part of a find pattern and of a
+# regular expression, so only these three are supported.
+_jd_nav_sep_load() {
+  local sel sep
+  case $1 in
+    '#'*) sel=".systems[${1#'#'}]" ;;
+    *) sel='first(.systems[] | select(.sys == $s))' ;;
+  esac
+  sep=$(jq -r --arg s "$1" "$sel"' | .separator |
+    if . == null then " "
+    elif . == " " or . == "-" or . == "_" then .
+    else "bad:" + tojson end' "$2" 2>/dev/null)
+  case $sep in
+    ' ' | - | _) _JD_SEP=$sep ;;
+    *)
+      _jd_nav_err "system '$1' has the separator ${sep#bad:} in $2 - it must be \" \", \"-\" or \"_\""
+      return 1
+      ;;
+  esac
+}
+
+# What has the number $4. $1 tree, $2 depth and $3 type, as
+# _jd_nav_find. For the checks that keep jd from using a number twice. A
+# folder counts with any of the separators, and a file only with the
+# system's own: '11.11-export.csv' is not an ID in a system that has a
+# space. With type a, a broken symlink counts as a folder. An extension,
+# '11.11+ Name', does not count.
+_jd_nav_taken() {
+  local wp=$4
+  case $4 in [Ww]*) wp="$4~*" ;; esac
+  _jd_nav_find "$1" "$2" "$3" -iname "$4" -o -iname "$4$_JD_SEP*" -o -iname "$wp" \
+    -o \( \( -type d -o -type l \) -iname "${4}[ _-]*" \)
+}
+
 # Draw a sorted match list as a tree. Reads paths on stdin, one per
 # line, relative to the tree. Each match is shown under the folder that
 # contains it, and a folder is printed once however many matches it
@@ -294,7 +333,7 @@ _jd_nav_make_id() {
       ;;
     *)
       num=${id%%.*}
-      cm=$(_jd_nav_find "$root" 2 d -name "$num" -o -name "$num *")
+      cm=$(_jd_nav_find "$root" 2 d -name "$num" -o -name "$num$_JD_SEP*")
       what="category $num"
       ;;
   esac
@@ -307,9 +346,16 @@ _jd_nav_make_id() {
   # it. Report it, and do not create a second folder beside it. With
   # -L, -type l matches only a broken symlink.
   dl=$(find -L "$cm" -mindepth 1 -maxdepth 1 -type l \
-    \( -iname "$id" -o -iname "$id *" -o -iname "$id~*" \) 2>/dev/null | sort | head -n 1)
+    \( -iname "$id" -o -iname "${id}[ _~-]*" \) 2>/dev/null | sort | head -n 1)
   if [ -n "$dl" ]; then
     _jd_nav_err "${dl##*/} is a symlink to $(readlink "$dl"), which does not exist"
+    return 2
+  fi
+  # A folder with the number and some other separator is not a match for
+  # the ID, but jd does not create a second folder beside it.
+  dl=$(_jd_nav_taken "$cm" 1 d "$id" | head -n 1)
+  if [ -n "$dl" ]; then
+    _jd_nav_err "$id already has a folder, but its name does not have the separator '$_JD_SEP': $dl"
     return 2
   fi
   mkdir -- "$cm/$name" || return 2
@@ -331,8 +377,8 @@ _jd_nav_plus_name() {
 # The folders for ID or work package $2 in tree $1.
 _jd_nav_plus_id() {
   case $2 in
-    [Ww]*) _jd_nav_find "$1" 2 d -iname "$2" -o -iname "$2 *" -o -iname "$2~*" ;;
-    *) _jd_nav_find "$1" 3 d -name "$2" -o -name "$2 *" ;;
+    [Ww]*) _jd_nav_find "$1" 2 d -iname "$2" -o -iname "$2$_JD_SEP*" -o -iname "$2~*" ;;
+    *) _jd_nav_find "$1" 3 d -name "$2" -o -name "$2$_JD_SEP*" ;;
   esac
 }
 
@@ -505,6 +551,7 @@ _jd_nav() {
       ;;
   esac
   [ -n "$root" ] || { _jd_nav_err "system '$sys' is not in $cfg"; return 1; }
+  _jd_nav_sep_load "$sys" "$cfg" || return 1
   _jd_jdex_load "$sys"
   jdex=$_JD_JDEX_PATH
 
@@ -598,12 +645,13 @@ _jd_nav() {
       ;;
   esac
 
-  # 'NN.NN' or 'NN.NN *' only: '11.11+ Extension' must not match '11.11'.
+  # 'NN.NN', or 'NN.NN' and the separator, only: '11.11+ Extension' must
+  # not match '11.11'.
   case $1 in
     [0-9][0-9]-[0-9][0-9])
       a=$1
       shift
-      m=$(_jd_nav_find "$tree" 1 d -name "$a" -o -name "$a *")
+      m=$(_jd_nav_find "$tree" 1 d -name "$a" -o -name "$a$_JD_SEP*")
       if [ $# -eq 0 ]; then
         _jd_nav_go "$tree" "$mode" "area $a" "$m"
       else
@@ -613,7 +661,7 @@ _jd_nav() {
     [0-9][0-9]|[0-9][0-9].)
       c=${1%.}
       shift
-      m=$(_jd_nav_find "$tree" 2 d -name "$c" -o -name "$c *")
+      m=$(_jd_nav_find "$tree" 2 d -name "$c" -o -name "$c$_JD_SEP*")
       if [ $# -eq 0 ]; then
         _jd_nav_go "$tree" "$mode" "category $c" "$m"
       else
@@ -625,7 +673,7 @@ _jd_nav() {
       shift
       [ $# -eq 0 ] || { _jd_nav_err "unexpected words after '$id'"; return 1; }
       # Depth 3 = area/category/ID. Deeper folders named '11.11' cannot match.
-      m=$(_jd_nav_find "$tree" 3 "$type" -name "$id" -o -name "$id *" -o -name "$id.md")
+      m=$(_jd_nav_find "$tree" 3 "$type" -name "$id" -o -name "$id$_JD_SEP*" -o -name "$id.md")
       if [ -z "$m" ]; then
         m=$(_jd_nav_make_id "$root" "$jdex" "$id")
         case $? in 2) return 1 ;; esac
@@ -636,7 +684,7 @@ _jd_nav() {
       id=$1
       shift
       [ $# -eq 0 ] || { _jd_nav_err "unexpected words after '$id'"; return 1; }
-      m=$(_jd_nav_find "$tree" 2 "$type" -iname "$id" -o -iname "$id *" -o -iname "$id~*" -o -iname "$id.md")
+      m=$(_jd_nav_find "$tree" 2 "$type" -iname "$id" -o -iname "$id$_JD_SEP*" -o -iname "$id~*" -o -iname "$id.md")
       if [ -z "$m" ]; then
         m=$(_jd_nav_make_id "$root" "$jdex" "$id")
         case $? in 2) return 1 ;; esac
@@ -649,7 +697,7 @@ _jd_nav() {
       tests=(-name '[0-9][0-9].[0-9][0-9]*')
       for t in "$@"; do tests=("${tests[@]}" -iname "*$t*"); done
       m=$(_jd_nav_find "$tree" 3 "$type" "${tests[@]}")
-      tests=(-iname 'w[0-9][0-9][0-9][0-9][ ~]*')
+      tests=(-iname "w[0-9][0-9][0-9][0-9][$_JD_SEP~]*")
       for t in "$@"; do tests=("${tests[@]}" -iname "*$t*"); done
       wm=$(_jd_nav_find "$tree" 2 "$type" "${tests[@]}")
       if [ -n "$wm" ]; then
